@@ -10,7 +10,7 @@ vorhanden ist. Das *Warum* steht in [konzept.md](konzept.md) und den
 
 Auf einen Blick: 85 Tabellen, 208 Policies,
 134 Module, 1135 Testfaelle in 72 Dateien,
-10 Architekturentscheidungen, 3 markierte offene Stellen.
+11 Architekturentscheidungen, 3 markierte offene Stellen.
 
 ## Befehle
 
@@ -885,6 +885,7 @@ Jede Ablage hat ihren Ablauf -- und Kundenrechnungen als dritte Ablage
 | [0008 — Stempel verschieben: Herkunft bleibt das Ereignis, Lage wird frei](adr/0008-stempel-verschieben.md) | unbekannt |
 | [ADR 0009: Stempel platzieren, bevor er gilt](adr/0009-stempel-platzieren.md) | unbekannt |
 | [ADR 0010: Einbindung in RealesOS — Gegenüberstellung und Wegentscheidung](adr/0010-realesos-einbindung.md) | unbekannt |
+| [ADR 0011: Dauerakte als Belegart mit Ablegestufe, nicht als Merkmal und nicht als Modul](adr/0011-dauerakte.md) | unbekannt |
 
 ## Im Quelltext markierte offene Stellen
 
