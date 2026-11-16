@@ -1356,21 +1356,62 @@ kbd {
  * Der Posteingang: die Ablagezone
  * ------------------------------------------------------------------------ */
 
+/*
+ * Die Ablagezone des Posteingangs: eine ganze Zeile, gross genug, dass man
+ * sie trifft, mit Zeichen und Satz in der Mitte. Das native Dateifeld bleibt
+ * sichtbar darunter -- es ist der Weg fuer Tastatur und Vorleseprogramm und
+ * der, den die Browsertests nehmen. Aktiv wird sie, sobald eine Datei
+ * irgendwo ueber der Seite ist (siehe ablagezone.tsx), nicht erst ueber dem
+ * Kasten.
+ */
 .ablagezone {
+  align-items: center;
   border: 2px dashed var(--farbe-linie-stark);
   border-radius: var(--radius);
-  flex: 1 1 24rem;
-  padding: 0.75rem 1rem;
-  transition: background 0.1s, border-color 0.1s;
+  color: var(--farbe-text-leise);
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 9rem;
+  justify-content: center;
+  padding: 1.25rem 1rem 1rem;
+  text-align: center;
+  transition: background 0.1s, border-color 0.1s, color 0.1s;
 }
 
 .ablagezone--aktiv {
   background: var(--farbe-akzent-hell);
   border-color: var(--farbe-akzent);
+  border-style: solid;
+  color: var(--farbe-akzent);
+}
+
+.ablagezone-zeichen {
+  flex: none;
+}
+
+.ablagezone-titel {
+  color: var(--farbe-text);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.ablagezone--aktiv .ablagezone-titel {
+  color: var(--farbe-akzent);
 }
 
 .ablagezone-hinweis {
-  margin: 0.4rem 0 0;
+  margin: 0;
+  max-width: 36rem;
+}
+
+.ablagezone-feld {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.6rem;
 }
 
 .eingangsstand {

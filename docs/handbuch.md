@@ -871,8 +871,10 @@ Unter *Posteingang* kommen Belege ins System. Zwei Wege, und welcher es ist,
 entscheidet ein Mensch — nicht eine Erkennung:
 
 **Einzelner Beleg.** Datei wählen, aufnehmen, fertig. Der Beleg geht sofort in
-den Ablauf. Oder die Datei aus dem Explorer auf die gestrichelte Fläche
-ziehen — dann wird sie sofort aufgenommen, ohne Knopf.
+den Ablauf. Oder die Datei aus dem Explorer auf die Seite ziehen — irgendwohin,
+nicht nur auf die gestrichelte Fläche; die leuchtet auf, sobald eine Datei
+über der Seite ist — dann wird sie sofort aufgenommen, ohne Knopf. Ablage und
+*Stapelscan* deshalb vorher wählen.
 
 **Mehrere auf einmal.** Mehrere Dateien wählen oder ziehen: Jede wird ein
 eigener Beleg (mit Häkchen *Stapelscan*: ein eigener Stapel). Bei einer Datei
