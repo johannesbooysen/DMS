@@ -23,6 +23,74 @@
  */
 
 import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+
+/*
+ * **Erst die Datenbank, dann die Anwendung.**
+ *
+ * Beim Bedienen am 06.12.2026: `npm run vorschau` gestartet, Anmeldeseite
+ * da, Benutzerauswahl ein 500 -- `connect ECONNREFUSED 127.0.0.1:15322`.
+ * Die Datenbank lief nicht, und nichts hatte es gesagt: Der Worker starb mit
+ * einem Stapelauszug, die Oberflaeche sah bis zur ersten Abfrage normal aus.
+ * Dieselbe Falle wie bei "Web ohne Worker", eine Stufe tiefer.
+ *
+ * Deshalb prueft die Vorschau den Port, bevor sie etwas startet. Antwortet
+ * dort eine Datenbank (die Supabase-Instanz oder eine schon laufende
+ * leichte), nimmt sie die. Antwortet keine, startet sie die leichte
+ * (`scripts/db-leicht.mjs`) als Kind und wartet auf deren "Bereit." --
+ * nicht nur auf den Port, denn der ist offen, bevor die Migrationen
+ * nachgezogen sind, und eine Seite, die in diese Luecke faellt, zeigt
+ * wieder einen 500. Die Ausgabe des Kindes laeuft durch, damit man sieht,
+ * was es tut. Strg+C trifft beide Kinder, die Datenbank faehrt sauber
+ * herunter; wird der Baum hart beendet, ueberlebt Postgres unter Umstaenden
+ * -- dann antwortet beim naechsten Start der Port, und das ist derselbe
+ * Weg wie bei der Supabase-Instanz.
+ */
+const DB_PORT = 15322
+
+function portFrei() {
+  return new Promise((aufloesen) => {
+    const s = createServer()
+    s.once('error', () => aufloesen(false))
+    s.once('listening', () => s.close(() => aufloesen(true)))
+    s.listen(DB_PORT, '127.0.0.1')
+  })
+}
+
+async function datenbankSicherstellen() {
+  if (!(await portFrei())) {
+    console.log(`Datenbank auf Port ${DB_PORT} antwortet.`)
+    return
+  }
+  console.log(`Keine Datenbank auf Port ${DB_PORT} -- starte die leichte Entwicklungsdatenbank.`)
+  const db = spawn(process.execPath, ['scripts/db-leicht.mjs'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  })
+  let gesammelt = ''
+  const durchreichen = (ziel) => (stueck) => {
+    const text = String(stueck)
+    gesammelt += text
+    ziel.write(text)
+  }
+  db.stdout.on('data', durchreichen(process.stdout))
+  db.stderr.on('data', durchreichen(process.stderr))
+
+  const start = Date.now()
+  while (Date.now() - start < 180_000) {
+    if (gesammelt.includes('Bereit.')) return
+    if (db.exitCode !== null) {
+      console.error(`\nDie Datenbank hat sich beendet (Rueckgabewert ${db.exitCode}); die Vorschau startet nicht.`)
+      process.exit(1)
+    }
+    await new Promise((r) => setTimeout(r, 300))
+  }
+  console.error('\nDie Datenbank meldet sich nach drei Minuten nicht bereit; die Vorschau startet nicht.')
+  db.kill()
+  process.exit(1)
+}
+
+await datenbankSicherstellen()
 
 /*
  * Extraktion mit dem lokalen Modell -- aber nur, wenn Ollama laeuft.

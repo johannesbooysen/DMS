@@ -77,7 +77,7 @@ Freigeben legt den heutigen Stand mit seinem Hash in der Ablage ab; ab dem Gült
 Oberfläche ansehen und prüfen:
 
 ```bash
-npm run vorschau             # Anwendung mit Entwicklungsanmeldung auf 3000
+npm run vorschau             # Anwendung mit Entwicklungsanmeldung auf 3000; startet die leichte Datenbank mit, wenn auf 15322 keine antwortet
 npm run bilder               # Bestandsaufnahme: jede Seite als Bild, 1280 und 1920
 npm run vorschau:befuellen   # der Vorschau echte Belege mit Seitenbildern geben
 ```
@@ -86,7 +86,7 @@ npm run vorschau:befuellen   # der Vorschau echte Belege mit Seitenbildern geben
 
 **Die Testdaten haben einen Admin** (Benutzer „Admin", Rolle „Administration" mit allen elf Rechten und jedem Stempel des Hauses, mandantenweit). Beim Bedienen aufgefallen: Clara hat keine Rolle, Anna nur Objektbearbeitung — wer die Vorschau als eine von beiden öffnet, kann keine Stammdaten anlegen und hält das für einen Fehler. Tests zählen Benutzer deshalb vorher und nachher, nie gegen eine feste Zahl.
 
-**`vorschau` startet Web *und* Worker.** Der erste Entwurf startete nur `next dev`; die Oberfläche kam hoch, aber ein hochgeladener Beleg blieb für immer in `in_aufbereitung` — Rendern, Texterkennung und Extraktion laufen im Worker. Eine Vorschau, in der man nichts aufnehmen kann, beantwortet die Frage nicht, für die es sie gibt.
+**`vorschau` startet Web *und* Worker.** Der erste Entwurf startete nur `next dev`; die Oberfläche kam hoch, aber ein hochgeladener Beleg blieb für immer in `in_aufbereitung` — Rendern, Texterkennung und Extraktion laufen im Worker. Eine Vorschau, in der man nichts aufnehmen kann, beantwortet die Frage nicht, für die es sie gibt. **Und die Datenbank davor:** Antwortet auf 15322 keine, startet das Skript die leichte als Kind und wartet auf deren „Bereit." — nicht nur auf den Port, der ist offen, bevor die Migrationen nachgezogen sind. Nachgestellt am 06.12.2026: Anmeldeseite da, Benutzerauswahl ein 500 mit `ECONNREFUSED`, der Worker tot mit Stapelauszug, und nichts hatte gesagt, dass die Datenbank fehlt.
 
 **Vorschau und E2E schließen einander aus.** Next.js lässt nur *einen* `next dev` je Verzeichnis zu — unabhängig vom Port, der eigene Port 3100 hilft also nicht. Wer `npm run e2e` startet, während die Vorschau läuft, bekommt „Another next dev server is already running" und einen abgebrochenen Lauf. Vorschau vorher beenden.
 
