@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(aws *)",
+      "Bash(npm run db:reset*)",
+      "Bash(npm run db:leicht:reset*)",
+      "Bash(npx supabase db reset*)",
+      "Bash(npx supabase db push*)"
+    ],
+    "deny": [
+      "Bash(git add -A *)",
+      "Bash(git add .)",
+      "Read(./.env)"
+    ]
+  }
+}
