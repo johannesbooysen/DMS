@@ -216,10 +216,12 @@ git config core.hooksPath .githooks
 
 ## Agenten
 
-Sieben Subagenten unter `.claude/agents/`:
+Neun Subagenten unter `.claude/agents/`:
 
 | Agent | Wofür |
 |---|---|
+| `supervisor` | Koordiniert einen Auftrag über die anderen Agenten: Plan über `dms-architekt`, Umsetzung, Tests, Review, bei Personenbezug `dsgvo-pruefer`; zwei Haltepunkte (Plan, Ergebnis), ändert selbst nichts |
+| `umsetzer` | Setzt einen freigegebenen Schritt bei Workflow, Kontierung, Rechten und Oberfläche um; kein Commit, keine Migration. Nicht für Import, PDF oder Extraktion |
 | `dms-architekt` | Struktur und Datenmodell gegen das Konzept prüfen, ADRs unter `docs/adr/` schreiben; schreibt nur in `docs/` |
 | `dokument-pipeline` | Import, PDF-Rendering, Extraktion, Zuordnung |
 | `code-reviewer` | Review nach jeder Änderung, nur lesend |
@@ -227,6 +229,8 @@ Sieben Subagenten unter `.claude/agents/`:
 | `debugger` | Fehler und rote Tests |
 | `dsgvo-pruefer` | Datenschutzprüfung vor Modulen mit Personenbezug, nur lesend |
 | `doku-pflege` | Handbuch und CLAUDE.md nach inhaltlichen Änderungen nachziehen |
+
+Die Berechtigungsregeln in `.claude/settings.json` fragen vor Commit, Push, `aws` und vor allem, was die Datenbank vernichtet oder die Produktion trifft (beide Resets, `supabase db reset`, `supabase db push`); Vorwärtsmigrationen bleiben frei, weil die leichte Datenbank sie bei jedem Start selbst nachzieht. `git add -A`, `git add .` und das Lesen von `.env` sind verboten.
 
 ## Zielplattform und Größenordnung
 
