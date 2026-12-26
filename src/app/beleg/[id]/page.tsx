@@ -24,6 +24,8 @@ import { belegwegLaden } from '@/belege/belegweg'
 import { Belegweg } from '@/app/lib/belegweg'
 import { rechnungsdatenLaden } from '@/belege/rechnungsdaten'
 import { Rechnungsdaten } from '@/app/lib/rechnungsdaten'
+import { belegmerkmaleLaden, darfMerkmaleSetzen, dauerakteLaden } from '@/belege/dauerakte'
+import { Belegmerkmale, DauerakteDaten } from '@/app/lib/dauerakte'
 import { zuordnungErklaeren } from '@/belege/erklaerung'
 import { alsBenutzer } from '@/db'
 import { gewaehrleistungOffen, wartenZumBeleg } from '@/nebenlauf'
@@ -99,6 +101,13 @@ export default async function Belegansicht({
     belegwegLaden(benutzer, id),
   ])
   const rechnungsdaten = await rechnungsdatenLaden(benutzer, id)
+  // Dauerakte (ADR 0011): statt der Rechnungsdaten Titel und Gueltigkeit;
+  // die Merkmale stehen an jedem Beleg.
+  const [dauerakte, merkmale, darfMerkmale] = await Promise.all([
+    dauerakteLaden(benutzer, id),
+    belegmerkmaleLaden(benutzer, id),
+    darfMerkmaleSetzen(benutzer, id),
+  ])
   const ablagen = await aktiveAblagen(benutzer)
   // Der Vorschlag bei einer Reparatur: Welche Bauteile standen zum
   // Belegdatum noch unter Gewaehrleistung? (Konzept 10.2)
@@ -253,6 +262,15 @@ export default async function Belegansicht({
 
           {/* Die erkannten Felder mit Wert und Herkunft -- was die Pruefung beurteilt. */}
           {rechnungsdaten !== null && <Rechnungsdaten daten={rechnungsdaten} />}
+          {dauerakte !== null && (
+            <DauerakteDaten akte={dauerakte} dokumentId={id} beendbar={darfMerkmale && archiv?.archiviertAm != null} />
+          )}
+          <Belegmerkmale
+            dokumentId={id}
+            merkmale={merkmale}
+            darf={darfMerkmale}
+            zurueck={`/beleg/${id}`}
+          />
 
           {/* Der Weg dieses Belegs als Grafik -- Stufen, Zustaende, Stempel. */}
           {weg !== null && <Belegweg weg={weg} />}

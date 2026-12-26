@@ -165,9 +165,11 @@ export function belegBezeichnung(z: {
   rechnungsnummer?: string | null
   korrespondent?: string | null
   betreff?: string | null
+  /** Dauerakte: der Titel (ADR 0011). */
+  titel?: string | null
 }): string {
   const wer = z.kreditor ?? z.kunde ?? z.korrespondent
-  const was = z.rechnungsnummer ?? z.betreff
+  const was = z.rechnungsnummer ?? z.betreff ?? z.titel
 
   if (wer === null || wer === undefined) {
     // Kein Absender: Der Betreff allein trägt die Zeile eher als ein

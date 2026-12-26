@@ -29,6 +29,14 @@ async function meinMandant(benutzerId: string): Promise<string> {
   })
 }
 
+async function belegartDerAblage(benutzerId: string, ablageId: string): Promise<string> {
+  return alsBenutzer(benutzerId, async (c) => {
+    const { rows } = await c.query<{ belegarten: string[] }>('select belegarten from ablage where id = $1', [ablageId])
+    const arten = rows[0]?.belegarten ?? []
+    return arten.includes('rechnung') ? 'rechnung' : (arten[0] ?? 'rechnung')
+  })
+}
+
 /**
  * Eine Datei oder mehrere -- derselbe Weg je Datei.
  *
@@ -60,6 +68,10 @@ export async function postAufnehmenAktion(formular: FormData): Promise<void> {
   }
 
   const mandantId = await meinMandant(benutzer)
+  // Die Belegart folgt der gewaehlten Ablage: Wer in "Dauerakten" ablegt,
+  // laedt keine Rechnung hoch. Ohne Wahl bleibt es die Rechnung, und die
+  // Erkennung berichtigt aus dem Inhalt (ADR 0011).
+  const belegart = ablageId === null ? 'rechnung' : await belegartDerAblage(benutzer, ablageId)
   const ergebnisse: Array<{ art: 'stapel' | 'beleg'; id: string }> = []
   const abgewiesen: string[] = []
 
@@ -85,7 +97,7 @@ export async function postAufnehmenAktion(formular: FormData): Promise<void> {
           ABLAGE,
           {
             mandantId,
-            belegart: 'rechnung',
+            belegart,
             ablageId,
             eingangskanal: 'upload',
             dateiname: datei.name,

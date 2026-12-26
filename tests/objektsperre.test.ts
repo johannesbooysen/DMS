@@ -208,11 +208,15 @@ describe('Der Vermerk in der Datenbank', () => {
      * Waere die Spalte frei aenderbar, koennte jemand ein Sperrdatum
      * eintragen, das im Speicher nie gesetzt wurde -- ein Schutz auf dem
      * Papier ist schlimmer als keiner, weil niemand mehr nachsieht.
+     *
+     * Seit ADR 0011 darf die Sperre **laenger** werden (Dauerakte, deren
+     * Ende der Gueltigkeit spaeter bekannt wird) -- kuerzer nie. Geprueft
+     * wird deshalb das Verkuerzen; das Verlaengern prueft dauerakte.test.
      */
     await expect(
       direkt('update archiv_eintrag set storage_object_lock_bis = $2 where dokument_id = $1', [
         beleg,
-        '2040-12-31',
+        '2030-12-31',
       ]),
     ).rejects.toThrow(/Compliance/)
 
@@ -250,7 +254,7 @@ describe('Der Durchgang ohne sperrfaehige Ablage', () => {
     await alsBenutzer(ANNA, (c) => archivieren(c, beleg))
 
     const bilanz = await objektsperrenSetzen(new DateisystemAblage('.ablage'))
-    expect(bilanz).toEqual({ gesperrt: 0, gescheitert: 0 })
+    expect(bilanz).toEqual({ gesperrt: 0, verlaengert: 0, gescheitert: 0 })
 
     /*
      * Das Entscheidende ist die zweite Zusicherung: Er traegt **kein** Datum

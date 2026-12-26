@@ -335,6 +335,23 @@ export async function stempelSetzen(
       }
     }
 
+    // Eine Dauerakte wird erst abgelegt, wenn Titel und Objekt stehen (ADR
+    // 0011): Nach "Abgelegt" ist die Faktentabelle fest, und eine Akte ohne
+    // Namen oder Objekt bekaeme nie mehr einen -- nachtragNoetig steuert nur
+    // die Anzeige, hier ist die Grenze.
+    if (gewaehlt.entscheidung === 'freigabe') {
+      const { rows: akte } = await c.query<{ belegart: string; objekt_id: string | null; titel: string | null }>(
+        `select d.belegart, d.objekt_id, f.titel
+           from dokument d left join dauerakte_fakten f on f.dokument_id = d.id
+          where d.id = $1`,
+        [aufgabe.dokument_id],
+      )
+      const z = akte[0]
+      if (z?.belegart === 'dauerakte' && (z.titel === null || z.objekt_id === null)) {
+        throw new StempelAbgelehnt('Eine Dauerakte wird erst abgelegt, wenn Titel und Objekt stehen.')
+      }
+    }
+
     // Der Summenzwang blockiert die Kontierungsstufe -- nicht die Ampel, die
     // Stufe (Konzept 6). Ein halb kontierter Beleg darf nicht weiter.
     if (gewaehlt.entscheidung === 'freigabe') {

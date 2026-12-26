@@ -19,6 +19,7 @@
 import type { PoolClient } from 'pg'
 import type { Ablage } from '../ablage'
 import { extrahierenUndUebernehmen, type Extraktionsbericht } from '../extraktion'
+import { dauerakteUebernehmen } from '../extraktion/dauerakte'
 import { istXmlRechnung } from '../extraktion/zugferd'
 import { kategorieVorschlagen, type Kategorievorschlag } from '../lernen/kategorie'
 import { belegartErkennen, type ErkennbareBelegart } from '../lernen/belegart'
@@ -358,19 +359,24 @@ export async function aufbereiten(
 
   // Erkennung. Der strukturierte Weg geht vor; ohne eingebettetes XML
   // entscheidet die Einstellung, ob ein Modell befragt wird (Konzept 13).
-  const { rows: gruppen } = await c.query<{ ki_beschreibung: string | null }>(
-    `select og.ki_beschreibung from dokument d
+  const { rows: gruppen } = await c.query<{ ki_beschreibung: string | null; belegart: string }>(
+    `select og.ki_beschreibung, d.belegart from dokument d
        left join ordnungsgruppe og on og.id = d.ordnungsgruppe_id
       where d.id = $1`,
     [dokumentId],
   )
 
-  const erkennung = await extrahierenUndUebernehmen(c, {
-    dokumentId,
-    inhalt,
-    seiten: seiten.map((s) => ({ seite: s.seite, text: s.text })),
-    kiBeschreibung: gruppen[0]?.ki_beschreibung ?? null,
-  })
+  // Eine Dauerakte hat keine Rechnungsfelder: Regeln fuer Titel und
+  // Gueltigkeit, kein Modell, kein Kreditorvorschlag (ADR 0011).
+  const erkennung =
+    gruppen[0]?.belegart === 'dauerakte'
+      ? await dauerakteUebernehmen(c, dokumentId, seiten.map((s) => ({ seite: s.seite, text: s.text })))
+      : await extrahierenUndUebernehmen(c, {
+          dokumentId,
+          inhalt,
+          seiten: seiten.map((s) => ({ seite: s.seite, text: s.text })),
+          kiBeschreibung: gruppen[0]?.ki_beschreibung ?? null,
+        })
 
   // Wer sein XML mitbringt, ist eine strukturierte Rechnung -- unabhaengig
   // davon, wie das PDF innen aussieht. Das schlaegt jeden anderen Weg.

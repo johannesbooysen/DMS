@@ -17,6 +17,8 @@ const SCHUTZ: Array<[string, string]> = [
   ['dokument', 'dokument_archiv_schutz'],
   ['kontierung', 'kontierung_archiv_schutz'],
   ['rechnung_fakten', 'rechnung_fakten_archiv_schutz'],
+  // Die Dauerakte hat ihren eigenen Schutz mit der einen Ausnahme (ADR 0011).
+  ['dauerakte_fakten', 'dauerakte_fakten_archiv_schutz'],
   ['archiv_eintrag', 'archiv_eintrag_unveraenderlich'],
   // Das Protokoll der Stempelverschiebungen faengt auch die Kaskade ab --
   // derselbe Schutz wie bei den Stempelereignissen, aus demselben Grund.

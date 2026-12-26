@@ -29,7 +29,7 @@
  * Und der Kopf des Belegs zaehlt doppelt: Was oben steht, ist der Titel.
  */
 
-export type ErkennbareBelegart = 'rechnung' | 'gutschrift' | 'mahnung' | 'schriftverkehr'
+export type ErkennbareBelegart = 'rechnung' | 'gutschrift' | 'mahnung' | 'schriftverkehr' | 'dauerakte'
 
 export interface Belegartvorschlag {
   belegart: ErkennbareBelegart | null
@@ -81,27 +81,30 @@ const MERKMALE: Record<ErkennbareBelegart, Merkmal[]> = {
     { muster: /\bprotokoll\b|einladung zur/i, gewicht: 2, name: 'Protokoll oder Einladung' },
     { muster: /sehr geehrte|mit freundlichen gr[üu]ßen/i, gewicht: 1, name: 'Anschreiben' },
   ],
+  // Eine Dauerakte liegt, sie wird nicht bearbeitet (ADR 0011): Urkunden und
+  // Vertraege mit starken, seltenen Woertern. Ein Versicherungsschein nennt
+  // seine Police und ist keine Rechnung -- eine Versicherungsrechnung nennt
+  // sie auch, hat aber eine Rechnungsnummer, und die entscheidet.
+  dauerakte: [
+    { muster: /teilungserkl[äa]rung/i, gewicht: 3, name: 'Teilungserklärung' },
+    { muster: /gemeinschaftsordnung|hausordnung/i, gewicht: 3, name: 'Gemeinschafts- oder Hausordnung' },
+    { muster: /verwaltervertrag|verwalterbestellung/i, gewicht: 3, name: 'Verwaltervertrag' },
+    { muster: /\bmietvertrag\b|wohnraummietvertrag|gewerbemietvertrag/i, gewicht: 3, name: 'Mietvertrag' },
+    { muster: /versicherungsschein|versicherungspolice|\bpolice\b/i, gewicht: 3, name: 'Versicherungsschein' },
+    { muster: /wartungsvertrag|hausmeistervertrag|dienstleistungsvertrag|werkvertrag/i, gewicht: 3, name: 'Wartungs- oder Dienstleistungsvertrag' },
+    { muster: /energieausweis/i, gewicht: 3, name: 'Energieausweis' },
+    { muster: /baugenehmigung|abgeschlossenheitsbescheinigung/i, gewicht: 3, name: 'Baugenehmigung' },
+    { muster: /grundbuch(auszug|blatt)/i, gewicht: 3, name: 'Grundbuchauszug' },
+    { muster: /garantieurkunde|gew[äa]hrleistungsurkunde|garantiezertifikat/i, gewicht: 3, name: 'Garantieurkunde' },
+    { muster: /vertragslaufzeit|laufzeit (des|dieses) vertrag|vertragsbeginn|g[üu]ltig ab/i, gewicht: 1, name: 'Laufzeit' },
+  ],
 }
 
 /** Wie viele Zeichen vom Anfang der ersten Seite als Kopf gelten -- dort steht der Titel. */
 const KOPFLAENGE = 400
 
-const NAMEN: Record<ErkennbareBelegart, string> = {
-  rechnung: 'Rechnung',
-  gutschrift: 'Gutschrift',
-  mahnung: 'Mahnung',
-  schriftverkehr: 'Schriftverkehr',
-}
-
-/** Belegarten, die die Erkennung nicht vergibt, aber die Anzeige kennt. */
-const WEITERE_NAMEN: Record<string, string> = {
-  kundenrechnung: 'Kundenrechnung',
-  sonstiges: 'Sonstiges',
-}
-
-export function belegartName(belegart: string): string {
-  return (NAMEN as Record<string, string>)[belegart] ?? WEITERE_NAMEN[belegart] ?? belegart
-}
+import { belegartName } from '../belegarten'
+export { belegartName }
 
 export function belegartErkennen(seiten: ReadonlyArray<{ seite: number; text: string }>): Belegartvorschlag {
   // Die ersten beiden Seiten genuegen: Der Titel steht vorn, und ein
@@ -113,8 +116,8 @@ export function belegartErkennen(seiten: ReadonlyArray<{ seite: number; text: st
     .join('\n')
   const kopf = text.slice(0, KOPFLAENGE)
 
-  const punkte: Record<ErkennbareBelegart, number> = { rechnung: 0, gutschrift: 0, mahnung: 0, schriftverkehr: 0 }
-  const treffer: Record<ErkennbareBelegart, string[]> = { rechnung: [], gutschrift: [], mahnung: [], schriftverkehr: [] }
+  const punkte: Record<ErkennbareBelegart, number> = { rechnung: 0, gutschrift: 0, mahnung: 0, schriftverkehr: 0, dauerakte: 0 }
+  const treffer: Record<ErkennbareBelegart, string[]> = { rechnung: [], gutschrift: [], mahnung: [], schriftverkehr: [], dauerakte: [] }
 
   for (const art of Object.keys(MERKMALE) as ErkennbareBelegart[]) {
     for (const m of MERKMALE[art]) {
@@ -126,7 +129,7 @@ export function belegartErkennen(seiten: ReadonlyArray<{ seite: number; text: st
 
   // Mahnung und Gutschrift beziehen sich auf eine Rechnung und nennen sie.
   // Steht eins von beiden klar da, zaehlt "Rechnung" nicht dagegen.
-  const rangfolge: ErkennbareBelegart[] = ['mahnung', 'gutschrift', 'rechnung', 'schriftverkehr']
+  const rangfolge: ErkennbareBelegart[] = ['mahnung', 'gutschrift', 'rechnung', 'dauerakte', 'schriftverkehr']
   const geordnet = rangfolge
     .map((art) => ({ art, p: punkte[art] }))
     .sort((a, b) => b.p - a.p || rangfolge.indexOf(a.art) - rangfolge.indexOf(b.art))
@@ -137,7 +140,16 @@ export function belegartErkennen(seiten: ReadonlyArray<{ seite: number; text: st
   let belegart: ErkennbareBelegart | null = null
   if (gewinnt('mahnung', 3)) belegart = 'mahnung'
   else if (gewinnt('gutschrift', 3)) belegart = 'gutschrift'
-  else if (gewinnt('rechnung', 3) && punkte.rechnung >= punkte.schriftverkehr) belegart = 'rechnung'
+  // Rechnung schlaegt Dauerakte, sobald eine Rechnungsnummer da ist; sonst
+  // schlaegt die Dauerakte bei starkem Merkmal -- und vor dem Schriftverkehr,
+  // denn ein Vertrag ist auch ein Anschreiben, aber kein Schreiben (ADR 0011).
+  else if (
+    gewinnt('rechnung', 3) &&
+    punkte.rechnung >= punkte.schriftverkehr &&
+    (treffer.rechnung.includes('Rechnungsnummer') || punkte.rechnung >= punkte.dauerakte)
+  )
+    belegart = 'rechnung'
+  else if (gewinnt('dauerakte', 3)) belegart = 'dauerakte'
   else if (gewinnt('schriftverkehr', 3)) belegart = 'schriftverkehr'
   else if (sieger.p >= 2) belegart = sieger.art
 
@@ -150,14 +162,16 @@ export function belegartErkennen(seiten: ReadonlyArray<{ seite: number; text: st
     punkte[belegart] >= 3 &&
     (punkte[belegart] - konkurrent.p >= 2 ||
       // Mahnung und Gutschrift nennen die Rechnung; deren Punkte sind kein Widerspruch.
-      ((belegart === 'mahnung' || belegart === 'gutschrift') && konkurrent.art === 'rechnung' && punkte[belegart] >= 4))
+      ((belegart === 'mahnung' || belegart === 'gutschrift') && konkurrent.art === 'rechnung' && punkte[belegart] >= 4) ||
+      // Eine Rechnung mit Rechnungsnummer, die eine Police oder einen Vertrag nennt, ist eine Rechnung.
+      (belegart === 'rechnung' && konkurrent.art === 'dauerakte' && treffer.rechnung.includes('Rechnungsnummer')))
   const woerter = treffer[belegart].map((n) => `„${n}“`).join(', ')
   return {
     belegart,
     sicherheit: eindeutig ? 'gruen' : 'orange',
     begruendung: eindeutig
       ? `erkannt am Inhalt: ${woerter}`
-      : `unsicher erkannt: ${woerter} — aber auch ${NAMEN[konkurrent.art]} möglich`,
+      : `unsicher erkannt: ${woerter} — aber auch ${belegartName(konkurrent.art)} möglich`,
     punkte,
   }
 }

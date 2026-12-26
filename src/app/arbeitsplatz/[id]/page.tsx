@@ -29,6 +29,8 @@ import { extraktionEingerichtet } from '@/extraktion/einstellung'
 import { pflichtfelderLaden } from '@/stammdaten/pflichtfeld'
 import { rechnungsdatenLaden } from '@/belege/rechnungsdaten'
 import { Rechnungsdaten } from '@/app/lib/rechnungsdaten'
+import { dauerakteLaden } from '@/belege/dauerakte'
+import { DauerakteDaten } from '@/app/lib/dauerakte'
 import { zahlungsansichtLaden } from '@/app/lib/zahlung-daten'
 import { Zahlung } from '@/app/lib/zahlungsansicht'
 
@@ -56,6 +58,7 @@ export default async function Aufgabe({
     zeile.stufentyp === 'zahlung' ? zahlungsansichtLaden(benutzer, zeile.dokumentId) : null,
     rechnungsdatenLaden(benutzer, zeile.dokumentId),
   ])
+  const dauerakte = await dauerakteLaden(benutzer, zeile.dokumentId)
   const vorschlag = await vorschlagZumBeleg(benutzer, zeile.dokumentId)
   const platzierung = await platzierungLaden(benutzer, zeile.dokumentId)
 
@@ -145,7 +148,7 @@ export default async function Aufgabe({
           />
         )}
 
-        {nachtragNoetig({ objektnummer: zeile.objektnummer, kreditor: zeile.kreditor, kunde: zeile.kunde, belegart: kopf?.belegart ?? null }) && (
+        {nachtragNoetig({ objektnummer: zeile.objektnummer, kreditor: zeile.kreditor, kunde: zeile.kunde, belegart: kopf?.belegart ?? null, titel: dauerakte?.titel ?? null }) && (
           <Nachtragsformular
             dokumentId={zeile.dokumentId}
             aufgabeId={zeile.aufgabeId}
@@ -155,11 +158,13 @@ export default async function Aufgabe({
             pflicht={await pflichtfelderLaden(benutzer, kopf?.belegart ?? 'rechnung')}
             fehlt={await fehlendePflichtfelder(benutzer, zeile.dokumentId)}
             extraktion={extraktionEingerichtet()}
+            titel={dauerakte?.titel ?? null}
           />
         )}
 
         {/* Was erkannt wurde, mit Vertrauen -- die Grundlage der sachlichen Pruefung. */}
         {rechnungsdaten !== null && <Rechnungsdaten daten={rechnungsdaten} kompakt />}
+        {dauerakte !== null && <DauerakteDaten akte={dauerakte} kompakt />}
 
         <Befunde befunde={befunde} />
 

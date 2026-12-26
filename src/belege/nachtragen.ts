@@ -26,6 +26,7 @@
 
 import type { PoolClient } from 'pg'
 import { alsBenutzer } from '../db'
+import { BELEGARTEN_MIT_RECHNUNGSFAKTEN, istBelegart } from '../belegarten'
 import type { Feldname } from '../extraktion/typen'
 import { plausibilitaetPruefen } from '../pruefung/plausibilitaet'
 import { aufbereitungEinreihen } from '../queue'
@@ -63,6 +64,12 @@ export interface Nachtrag {
   zahlungsziel?: string | null
   skontoProzent?: number | null
   skontoBis?: string | null
+  /** Dauerakte (ADR 0011): Titel, Gueltigkeit, Vertragspartner, Bauteil. */
+  titel?: string | null
+  gueltigVon?: string | null
+  gueltigBis?: string | null
+  vertragspartnerKreditorId?: string | null
+  bauteilId?: string | null
 }
 
 export interface Nachtragsauswahl {
@@ -71,6 +78,8 @@ export interface Nachtragsauswahl {
   kreditoren: Array<{ id: string; name: string }>
   /** Fuer Kundenrechnungen: Mieter und Eigentuemer des Hauses. */
   personen: Array<{ id: string; name: string; art: string }>
+  /** Fuer Dauerakten: die Bauteile der sichtbaren Objekte (Garantieurkunde der Heizung). */
+  bauteile: Array<{ id: string; bezeichnung: string; objektnummer: string }>
 }
 
 /** Die Listen fuer das Formular -- alles unter der RLS, also nur das eigene Haus. */
@@ -96,6 +105,13 @@ export async function nachtragsauswahl(benutzerId: string): Promise<Nachtragsaus
         'select id, name, art from person order by name',
       )
     ).rows,
+    bauteile: (
+      await c.query<{ id: string; bezeichnung: string; objektnummer: string }>(
+        `select b.id, b.bezeichnung, o.objektnummer
+           from bauteil b join objekt o on o.id = b.objekt_id
+          where b.aktiv order by o.objektnummer, b.bezeichnung`,
+      )
+    ).rows,
   }))
 }
 
@@ -105,8 +121,12 @@ export function nachtragNoetig(zeile: {
   kreditor: string | null
   belegart?: string | null
   kunde?: string | null
+  /** Dauerakte: der Titel aus dauerakte_fakten. */
+  titel?: string | null
 }): boolean {
   if (zeile.belegart === 'schriftverkehr') return zeile.objektnummer === null
+  // Eine Dauerakte braucht Objekt und Titel -- sonst liegt sie nirgends und heisst nichts (ADR 0011).
+  if (zeile.belegart === 'dauerakte') return zeile.objektnummer === null || (zeile.titel ?? null) === null
   // Eine Kundenrechnung hat keinen Kreditor; ihr fehlt der Kunde.
   if (zeile.belegart === 'kundenrechnung') return zeile.objektnummer === null || (zeile.kunde ?? null) === null
   return zeile.objektnummer === null || zeile.kreditor === null
@@ -163,7 +183,7 @@ async function fehlendeVon(c: PoolClient, dokumentId: string, pflicht: readonly 
   return pflicht.filter((name) => stand[name] !== true)
 }
 
-async function vorhanden(c: PoolClient, tabelle: 'objekt' | 'ordnungsgruppe' | 'kreditor' | 'person', id: string): Promise<boolean> {
+async function vorhanden(c: PoolClient, tabelle: 'objekt' | 'ordnungsgruppe' | 'kreditor' | 'person' | 'bauteil', id: string): Promise<boolean> {
   // Tabellenname aus einer festen Liste, nicht aus der Eingabe. Unter der
   // RLS: Eine Kennung aus einem fremden Haus gibt es hier nicht.
   const { rows } = await c.query<{ id: string }>(`select id from ${tabelle} where id = $1`, [id])
@@ -211,6 +231,13 @@ export async function angabenNachtragen(
   const steuer = zahlPruefen(n.steuer, 'Der Steuerbetrag')
   const skontoProzent = zahlPruefen(n.skontoProzent, 'Der Skontosatz')
   const ibanImBeleg = leer(n.ibanImBeleg)?.replace(/\s+/g, '').toUpperCase() ?? null
+  const titel = leer(n.titel)
+  const gueltigVon = datumPruefen(leer(n.gueltigVon), 'Der Beginn der Gültigkeit')
+  const gueltigBis = datumPruefen(leer(n.gueltigBis), 'Das Ende der Gültigkeit')
+  if (titel !== null && titel.length > 200) throw new NachtragAbgelehnt('Der Titel ist zu lang.')
+  if (gueltigVon !== null && gueltigBis !== null && gueltigBis < gueltigVon) {
+    throw new NachtragAbgelehnt('Das Ende der Gültigkeit liegt vor ihrem Beginn.')
+  }
 
   if (rechnungsnummer !== null && rechnungsnummer.length > 80) {
     throw new NachtragAbgelehnt('Die Rechnungsnummer ist zu lang.')
@@ -239,13 +266,21 @@ export async function angabenNachtragen(
     if (ordnungsgruppeId !== null && !(await vorhanden(c, 'ordnungsgruppe', ordnungsgruppeId))) {
       throw new NachtragAbgelehnt('Die gewählte Ordnungsgruppe gibt es nicht.')
     }
+    const vertragspartnerId = leer(n.vertragspartnerKreditorId)
+    if (vertragspartnerId !== null && !(await vorhanden(c, 'kreditor', vertragspartnerId))) {
+      throw new NachtragAbgelehnt('Den gewählten Vertragspartner gibt es nicht.')
+    }
+    const bauteilId = leer(n.bauteilId)
+    if (bauteilId !== null && !(await vorhanden(c, 'bauteil', bauteilId))) {
+      throw new NachtragAbgelehnt('Das gewählte Bauteil gibt es nicht.')
+    }
     if (kreditorId !== null && !(await vorhanden(c, 'kreditor', kreditorId))) {
       throw new NachtragAbgelehnt('Den gewählten Kreditor gibt es nicht.')
     }
 
     const belegartNeu = leer(n.belegart)
     if (belegartNeu !== null && belegartNeu !== beleg.belegart) {
-      if (!['rechnung', 'gutschrift', 'mahnung', 'kundenrechnung', 'schriftverkehr', 'sonstiges'].includes(belegartNeu)) {
+      if (!istBelegart(belegartNeu)) {
         throw new NachtragAbgelehnt('Diese Belegart gibt es nicht.')
       }
       const ausgang = await belegartWechseln(c, dokumentId, belegartNeu, 'mensch', 'von Hand gewählt')
@@ -316,8 +351,49 @@ export async function angabenNachtragen(
       ])
     }
 
+    /*
+     * Dauerakte (ADR 0011): Titel, Gueltigkeit, Vertragspartner, Bauteil.
+     * Was ein Mensch eintraegt, gilt; Leeres laesst den Stand stehen. Ohne
+     * Titel entsteht keine Zeile -- er ist Pflicht, und die Zeile ohne ihn
+     * waere eine Akte ohne Namen. Nach der Archivierung weist der Trigger
+     * alles ab ausser dem einmaligen Ende der Gueltigkeit.
+     */
+    if (beleg.belegart === 'dauerakte') {
+      if (titel !== null) {
+        await c.query(
+          `insert into dauerakte_fakten (dokument_id, titel, gueltig_von, gueltig_bis, vertragspartner_kreditor_id, bauteil_id)
+           values ($1, $2, $3::date, $4::date, $5, $6)
+           on conflict (dokument_id) do update set
+             titel                       = excluded.titel,
+             gueltig_von                 = coalesce(excluded.gueltig_von, dauerakte_fakten.gueltig_von),
+             gueltig_bis                 = coalesce(excluded.gueltig_bis, dauerakte_fakten.gueltig_bis),
+             vertragspartner_kreditor_id = coalesce(excluded.vertragspartner_kreditor_id, dauerakte_fakten.vertragspartner_kreditor_id),
+             bauteil_id                  = coalesce(excluded.bauteil_id, dauerakte_fakten.bauteil_id)`,
+          [dokumentId, titel, gueltigVon, gueltigBis, vertragspartnerId, bauteilId],
+        )
+      } else if (gueltigVon !== null || gueltigBis !== null || vertragspartnerId !== null || bauteilId !== null) {
+        const { rowCount: geaendert } = await c.query(
+          `update dauerakte_fakten
+              set gueltig_von                 = coalesce($2::date, gueltig_von),
+                  gueltig_bis                 = coalesce($3::date, gueltig_bis),
+                  vertragspartner_kreditor_id = coalesce($4, vertragspartner_kreditor_id),
+                  bauteil_id                  = coalesce($5, bauteil_id)
+            where dokument_id = $1`,
+          [dokumentId, gueltigVon, gueltigBis, vertragspartnerId, bauteilId],
+        )
+        if (geaendert === 0) throw new NachtragAbgelehnt('Erst der Titel -- ohne ihn hat die Akte keine Zeile, an der Gültigkeit oder Bauteil hängen.')
+      }
+      const { rows: akte } = await c.query<{ titel: string | null }>(
+        'select titel from dauerakte_fakten where dokument_id = $1',
+        [dokumentId],
+      )
+      if ((akte[0]?.titel ?? null) !== null) {
+        await c.query(`update dokument set ampel_extraktion = 'gruen' where id = $1`, [dokumentId])
+      }
+    }
+
     let pflichtfelderVollstaendig = true
-    if (beleg.belegart !== 'schriftverkehr' && beleg.belegart !== 'sonstiges') {
+    if ((BELEGARTEN_MIT_RECHNUNGSFAKTEN as readonly string[]).includes(beleg.belegart)) {
       // Was ein Mensch eintraegt, gilt -- anders als bei der Extraktion, die
       // Vorhandenes nie ueberschreibt. Leere Felder lassen den Stand stehen.
       const jahr = rechnungsdatum === null ? null : Number(rechnungsdatum.slice(0, 4))

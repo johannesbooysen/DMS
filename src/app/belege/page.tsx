@@ -23,6 +23,7 @@
  */
 
 import Link from 'next/link'
+import { BELEGARTEN as ALLE_BELEGARTEN, BELEGART_NAMEN } from '@/belegarten'
 import { sucheLoeschenAktion, sucheSpeichernAktion } from '@/app/lib/suche-aktionen'
 import { alsAbfrage, suchenLaden, suchfilterLesen } from '@/belege/suchen-speichern'
 import type { Belegzeile } from '@/belege/liste'
@@ -44,15 +45,10 @@ const AMPELN = [
   ['gruen', 'grün'],
 ] as const
 
-const BELEGARTEN = [
+const BELEGARTEN: ReadonlyArray<readonly [string, string]> = [
   ['', 'alle Belegarten'],
-  ['rechnung', 'Rechnung'],
-  ['gutschrift', 'Gutschrift'],
-  ['mahnung', 'Mahnung'],
-  ['kundenrechnung', 'Kundenrechnung'],
-  ['schriftverkehr', 'Schriftverkehr'],
-  ['sonstiges', 'Sonstiges'],
-] as const
+  ...ALLE_BELEGARTEN.map((b) => [b, BELEGART_NAMEN[b]] as const),
+]
 
 const STAND: Record<string, string> = {
   in_aufbereitung: 'in Aufbereitung',

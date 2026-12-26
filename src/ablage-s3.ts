@@ -70,7 +70,12 @@ export interface SperrbareAblage extends Ablage {
    *
    * Verlängern geht, verkürzen nicht.
    */
-  sperren(schluessel: string, bis: Date): Promise<string | null>
+  /**
+   * Sperrt bis `bis` und gibt die gesperrte Fassung zurueck. Mit `fassung`
+   * wird genau diese gesperrt -- beim Verlaengern die archivierte, nicht die
+   * zufaellig aktuelle (ADR 0011).
+   */
+  sperren(schluessel: string, bis: Date, fassung?: string | null): Promise<string | null>
 
   /** Bis wann die Fassung gesperrt ist, oder `null`. Für den Nachweis. */
   sperrstand(schluessel: string, fassung?: string | null): Promise<Date | null>
@@ -175,17 +180,20 @@ export class S3Ablage implements SperrbareAblage {
     return antwort.VersionId ?? null
   }
 
-  async sperren(schluessel: string, bis: Date): Promise<string | null> {
+  async sperren(schluessel: string, bis: Date, fassung?: string | null): Promise<string | null> {
     /*
      * Erst die Fassung feststellen, dann sperren -- und **diese** Fassung
-     * ausdruecklich benennen.
+     * ausdruecklich benennen. Ist sie mitgegeben (Verlaengern), wird sie
+     * nicht neu ermittelt: Gesperrt wird, was archiviert ist.
      *
      * Ohne `VersionId` sperrt S3 die zur Laufzeit aktuelle. Das ist fast
      * immer dieselbe, aber eben nur fast: Schriebe jemand genau dazwischen,
      * traegen wir eine Kennung ein und gesperrt waere eine andere. Das faellt
      * nie auf -- bis es darauf ankommt.
      */
-    const fassung = await this.fassungVon(schluessel)
+    if (fassung === undefined || fassung === null || fassung === '') {
+      fassung = await this.fassungVon(schluessel)
+    }
 
     await this.klient.send(
       new PutObjectRetentionCommand({

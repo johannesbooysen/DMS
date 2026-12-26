@@ -131,6 +131,23 @@ if (cli.status !== 0) {
 const angewandt = (cli.stdout.match(/\.sql"/g) ?? []).length
 console.log(angewandt === 0 ? '  auf dem Stand' : `  ${angewandt} Migrationen eingespielt`)
 
+// Dieselbe Zeitzone wie die Supabase-Instanz: UTC. Ein eingebettetes
+// Postgres uebernimmt die Zeitzone des Rechners (Europe/Berlin), und dann
+// wird aus `'2026-12-31'::timestamptz` beim Lesen in JavaScript der
+// 30.12. -- gefunden am 26.12.2026 an der Faelligkeit der Kundenrechnung
+// (tests/ablage-ablauf.test.ts), die gegen Supabase gruen war. Bei jedem
+// Start, weil `alter database` idempotent ist und aeltere .pgdata/ es
+// noch nicht haben.
+{
+  const client = new pg.Client({ connectionString: URL })
+  await client.connect()
+  try {
+    await client.query("alter database postgres set timezone to 'UTC'")
+  } finally {
+    await client.end()
+  }
+}
+
 if (frisch) {
   console.log('Seed …')
   const client = new pg.Client({ connectionString: URL })

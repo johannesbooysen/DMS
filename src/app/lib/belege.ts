@@ -36,6 +36,8 @@ export interface Belegkopf {
   kunde: string | null
   korrespondent: string | null
   betreff: string | null
+  /** Dauerakte: der Titel (ADR 0011). */
+  titel: string | null
   brutto: number | null
   rechnungsnummer: string | null
   paginiernummer: string | null
@@ -57,7 +59,7 @@ export async function belegkopfLaden(
               d.ablage_id, ab.name as ablage, d.ablage_quelle, d.wichtig,
               d.objekt_id, o.objektnummer, og.name as ordnungsgruppe,
               k.name as kreditor, kp.name as kunde, f.brutto, f.rechnungsnummer,
-              sv.korrespondent, sv.betreff
+              sv.korrespondent, sv.betreff, da.titel
          from dokument d
          left join objekt o on o.id = d.objekt_id
          left join ablage ab on ab.id = d.ablage_id
@@ -66,6 +68,7 @@ export async function belegkopfLaden(
          left join kreditor k on k.id = f.kreditor_id
          left join person kp on kp.id = f.kunde_person_id
          left join schriftverkehr_fakten sv on sv.dokument_id = d.id
+         left join dauerakte_fakten da on da.dokument_id = d.id
         where d.id = $1`,
       [dokumentId],
     )
@@ -84,6 +87,7 @@ export async function belegkopfLaden(
       kunde: z['kunde'] == null ? null : String(z['kunde']),
       korrespondent: z['korrespondent'] == null ? null : String(z['korrespondent']),
       betreff: z['betreff'] == null ? null : String(z['betreff']),
+      titel: z['titel'] == null ? null : String(z['titel']),
       brutto: z['brutto'] === null ? null : Number(z['brutto']),
       rechnungsnummer: z['rechnungsnummer'] === null ? null : String(z['rechnungsnummer']),
       paginiernummer: z['paginiernummer'] == null ? null : String(z['paginiernummer']),

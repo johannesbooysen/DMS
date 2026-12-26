@@ -37,6 +37,11 @@ insert into ablage (id, mandant_id, name, kurzcode, beschreibung, belegarten, is
   ('38000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001',
    'Kundenrechnungen', 'KR', 'Rechnungen des Hauses an Mieter und Eigentuemer -- ausgehend.',
    array['kundenrechnung'], false, 15),
+  -- Dauerakten (ADR 0011, Migration 20261226100000): was liegt statt zu
+  -- laufen. Nie Standard -- was keine Belegart hat, ist keine Dauerakte.
+  ('38000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000001',
+   'Dauerakten', 'DA', 'Was liegt statt zu laufen: Teilungserklaerung, Verwaltervertrag, Versicherungsscheine, Mietvertraege, Energieausweis.',
+   array['dauerakte'], false, 30),
   ('38000000-0000-0000-0000-000000000011', '10000000-0000-0000-0000-000000000002',
    'Lieferantenrechnungen', 'LR', null, array['rechnung', 'gutschrift', 'mahnung'], true, 10),
   ('38000000-0000-0000-0000-000000000012', '10000000-0000-0000-0000-000000000002',
@@ -711,6 +716,50 @@ insert into stempel_recht (stempeltyp_id, rolle_id) values
   ('60000000-0000-0000-0000-000000000011', '90000000-0000-0000-0000-000000000002'),
   ('60000000-0000-0000-0000-000000000012', '90000000-0000-0000-0000-000000000002'),
   ('60000000-0000-0000-0000-000000000013', '90000000-0000-0000-0000-000000000002');
+
+-- ---------------------------------------------------------------------------
+-- Dauerakte (ADR 0011, Migration 20261226100000): eine Belegart, die liegt.
+--
+-- Ein einstufiger Hausstandard: Stufe "Ablegen", Stempel "Abgelegt". Der
+-- Stempel ist die letzte Stufe, die Engine archiviert danach wie nach jeder
+-- letzten Freigabe -- kein Sonderfall im Code. Keine Faelligkeit, keine
+-- Eskalation: Eine Dauerakte verliert kein Skonto. Klaerung und Ablehnung
+-- bleiben moeglich (Ablehnung = "das ist keine Dauerakte").
+-- ---------------------------------------------------------------------------
+insert into stempeltyp (id, mandant_id, name, kurzcode, entscheidung, farbe) values
+  ('60000000-0000-0000-0000-000000000014', '10000000-0000-0000-0000-000000000001',
+   'Abgelegt', 'ABGEL', 'freigabe', '#5A6270');
+
+insert into prozessdefinition (id, mandant_id, belegart, version, status, aktiv_ab) values
+  ('65000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000001',
+   'dauerakte', 1, 'aktiv', now());
+
+insert into prozessstufe (id, definition_id, reihenfolge, stufentyp, bezeichnung,
+                          zustaendigkeit_typ, sla_stunden, zustaendigkeit_ref) values
+  ('66000000-0000-0000-0000-000000000051', '65000000-0000-0000-0000-000000000006',
+   1, 'freigabe', 'Ablegen', 'objektverantwortlich', null, null);
+
+insert into prozessknoten (id, definition_id, eltern_id, reihenfolge, knotentyp, stufe_id) values
+  ('67000000-0000-0000-0000-000000000061', '65000000-0000-0000-0000-000000000006', null, 0, 'nacheinander', null),
+  ('67000000-0000-0000-0000-000000000062', '65000000-0000-0000-0000-000000000006',
+   '67000000-0000-0000-0000-000000000061', 0, 'stufe', '66000000-0000-0000-0000-000000000051');
+
+insert into prozessstufe_stempeltyp (stufe_id, stempeltyp_id, sortierung) values
+  ('66000000-0000-0000-0000-000000000051', '60000000-0000-0000-0000-000000000014', 0),
+  ('66000000-0000-0000-0000-000000000051', '60000000-0000-0000-0000-000000000002', 1),
+  ('66000000-0000-0000-0000-000000000051', '60000000-0000-0000-0000-000000000005', 2);
+
+-- Die Objektbearbeitung legt ab (Admin bekommt unten jeden Stempel).
+insert into stempel_recht (stempeltyp_id, rolle_id) values
+  ('60000000-0000-0000-0000-000000000014', '90000000-0000-0000-0000-000000000001');
+
+-- Belegmerkmale: die ersten Zeilen seit der ersten Migration (Konzept 4).
+-- "Dauerakte" am Beleg anderer Art heisst: gehoert zusaetzlich in die Akte.
+insert into belegmerkmal (id, mandant_id, name) values
+  ('39000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Dauerakte'),
+  ('39000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', 'umlagefaehig'),
+  ('39000000-0000-0000-0000-000000000011', '10000000-0000-0000-0000-000000000002', 'Dauerakte'),
+  ('39000000-0000-0000-0000-000000000012', '10000000-0000-0000-0000-000000000002', 'umlagefaehig');
 
 -- ---------------------------------------------------------------------------
 -- Admin: ein Benutzer mit allen Rechten, fuer die Einrichtung und zum Testen.

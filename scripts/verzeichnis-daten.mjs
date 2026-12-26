@@ -75,6 +75,7 @@ export const TAETIGKEITEN = [
       'plausibilitaet_befund',
       'rechnung_fakten',
       'schriftverkehr_fakten',
+      'dauerakte_fakten',
       'stapel',
       'stapel_seite',
       'stempel_ereignis',

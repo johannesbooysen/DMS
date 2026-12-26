@@ -27,6 +27,8 @@ import { alsAnmeldung } from '../db'
 
 export interface Sperrbilanz {
   gesperrt: number
+  /** Dauerakten, deren Sperre nach hinten gezogen wurde (ADR 0011). */
+  verlaengert: number
   gescheitert: number
 }
 
@@ -55,7 +57,7 @@ export async function objektsperrenSetzen(
   ablage: Ablage,
   grenze = 200,
 ): Promise<Sperrbilanz> {
-  if (!kannSperren(ablage)) return { gesperrt: 0, gescheitert: 0 }
+  if (!kannSperren(ablage)) return { gesperrt: 0, verlaengert: 0, gescheitert: 0 }
 
   const offen = await alsAnmeldung(async (c) => {
     const { rows } = await c.query<{
@@ -116,7 +118,51 @@ export async function objektsperrenSetzen(
     }
   }
 
-  return { gesperrt, gescheitert }
+  /*
+   * Zweiter Fall: verlaengern (ADR 0011).
+   *
+   * Eine Dauerakte wird fuer die Vorgabefrist gesperrt, solange ihr Ende
+   * nicht bekannt ist. Wird es bekannt, steht die Frist am Eintrag spaeter
+   * als die Sperre -- und der Speicher laesst eine Compliance-Sperre genau
+   * in diese Richtung aendern. Gesperrt wird die **archivierte** Fassung,
+   * nicht die aktuelle. Dieselbe Reihenfolge: erst Speicher, dann Vermerk.
+   */
+  const zuVerlaengern = await alsAnmeldung(async (c) => {
+    const { rows } = await c.query<{
+      dokument_id: string
+      storage_key: string
+      storage_fassung: string | null
+      bis: string
+    }>(
+      `select dokument_id, storage_key, storage_fassung,
+              to_char(aufbewahrung_bis, 'YYYY-MM-DD') as bis
+         from dms.objektsperre_zu_verlaengern($1)`,
+      [grenze],
+    )
+    return rows
+  })
+
+  let verlaengert = 0
+  for (const eintrag of zuVerlaengern) {
+    // Ohne vermerkte Fassung wuerde die zufaellig aktuelle Datei gesperrt --
+    // genau die, die jemand untergeschoben haben koennte. Dann lieber
+    // sichtbar scheitern.
+    if (eintrag.storage_fassung === null || eintrag.storage_fassung === '') {
+      gescheitert += 1
+      continue
+    }
+    try {
+      await ablage.sperren(eintrag.storage_key, sperrzeitpunkt(eintrag.bis), eintrag.storage_fassung)
+      await alsAnmeldung((c) =>
+        c.query('select dms.objektsperre_verlaengern($1, $2::date)', [eintrag.dokument_id, eintrag.bis]),
+      )
+      verlaengert += 1
+    } catch {
+      gescheitert += 1
+    }
+  }
+
+  return { gesperrt, verlaengert, gescheitert }
 }
 
 /**

@@ -38,6 +38,12 @@ export interface Aktendokument {
    * Nachweisen.
    */
   gestempelt: Buffer | null
+  /**
+   * Unterordner in der Akte: `dauerakte/` fuer die Belegart dauerakte und
+   * fuer Belege mit dem Merkmal "Dauerakte" (ADR 0011), sonst leer. Der
+   * Nachfolger findet Teilungserklaerung und Heizungsrechnung nebeneinander.
+   */
+  ordner: '' | 'dauerakte/'
 }
 
 export interface Objektakte {
@@ -175,8 +181,15 @@ export async function objektakteZusammenstellen(
     id: string
     storage_key: string | null
     storage_fassung: string | null
+    belegart: string
+    merkmal_dauerakte: boolean
   }>(
-    `select d.id,
+    `select d.id, d.belegart,
+            -- Ueber den Namen, weil belegmerkmal keinen Kurzcode hat: Wer das
+            -- Merkmal umbenennt, nimmt diesen Belegen den Unterordner (ADR 0011).
+            exists (select 1 from dokument_merkmal dm
+                      join belegmerkmal bm on bm.id = dm.belegmerkmal_id
+                     where dm.dokument_id = d.id and bm.name = 'Dauerakte') as merkmal_dauerakte,
             (select f.storage_key from dokument_datei f
               where f.dokument_id = d.id and f.variante = 'original' limit 1)
               as storage_key,
@@ -212,8 +225,15 @@ export async function objektakteZusammenstellen(
     }
     if (inhalt === null) ohneDatei.push(b.id)
 
-    const dateiname = `${b.id}.pdf`
+    const ordner: '' | 'dauerakte/' = b.belegart === 'dauerakte' || b.merkmal_dauerakte ? 'dauerakte/' : ''
+    const dateiname = `${ordner}${b.id}.pdf`
     const metadatenText = JSON.stringify(metadaten, null, 2)
+    if (ordner !== '') {
+      // Welche von beiden es ist, steht im Manifest -- die Akte selbst sieht gleich aus.
+      manifestzeilen.push(
+        `# ${dateiname}: ${b.belegart === 'dauerakte' ? 'Belegart dauerakte' : 'Belegmerkmal Dauerakte'}`,
+      )
+    }
 
     /*
      * Die gestempelte Fassung daneben.
@@ -240,6 +260,7 @@ export async function objektakteZusammenstellen(
       metadaten,
       inhalt,
       gestempelt,
+      ordner,
     })
 
     if (inhalt !== null) {
@@ -249,11 +270,11 @@ export async function objektakteZusammenstellen(
     }
     if (gestempelt !== null) {
       manifestzeilen.push(
-        `${createHash('sha256').update(gestempelt).digest('hex')}  ${b.id}-gestempelt.pdf`,
+        `${createHash('sha256').update(gestempelt).digest('hex')}  ${ordner}${b.id}-gestempelt.pdf`,
       )
     }
     manifestzeilen.push(
-      `${createHash('sha256').update(metadatenText, 'utf8').digest('hex')}  ${b.id}.json`,
+      `${createHash('sha256').update(metadatenText, 'utf8').digest('hex')}  ${ordner}${b.id}.json`,
     )
   }
 
@@ -264,6 +285,7 @@ export async function objektakteZusammenstellen(
       ` ${ohneLesefassung.length} ohne gestempelte Lesefassung`,
     '# Zu jedem Beleg: <id>.pdf (das Original, mit dem Hash aus dem Archiv),',
     '# <id>-gestempelt.pdf (dasselbe mit den Stempeln darauf) und <id>.json.',
+    '# Dauerakten (Belegart oder Merkmal) liegen unter dauerakte/.',
     '#',
     // Keine Leerzeile danach: "sha256sum -c" warnt bei leeren Zeilen, und
     // eine Warnung beim Pruefen entwertet den Zweck des Manifests.
@@ -303,11 +325,11 @@ export async function objektakteSchreiben(
     }
     if (d.gestempelt !== null) {
       // Die Lesefassung neben dem Original -- gleicher Name, klarer Zusatz.
-      const schluessel = `${praefix}/${d.dokumentId}-gestempelt.pdf`
+      const schluessel = `${praefix}/${d.ordner}${d.dokumentId}-gestempelt.pdf`
       await ablage.schreiben(schluessel, d.gestempelt)
       geschrieben.push(schluessel)
     }
-    const metaSchluessel = `${praefix}/${d.dokumentId}.json`
+    const metaSchluessel = `${praefix}/${d.ordner}${d.dokumentId}.json`
     await ablage.schreiben(
       metaSchluessel,
       Buffer.from(JSON.stringify(d.metadaten, null, 2), 'utf8'),

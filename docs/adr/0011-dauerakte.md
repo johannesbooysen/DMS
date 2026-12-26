@@ -1,6 +1,23 @@
 # ADR 0011: Dauerakte als Belegart mit Ablegestufe, nicht als Merkmal und nicht als Modul
 
-**Status:** vorgeschlagen, 15.11.2026
+**Status:** angenommen, 26.12.2026 (vorgeschlagen 15.11.2026)
+
+Umgesetzt mit Migration 20261226100000. Eine Abweichung: Die
+Pflichtfeld-Tabelle bleibt den Rechnungsfeldern vorbehalten
+(`pflichtfeld.feldname` nennt Extraktionsfelder, ein Titel ist keines);
+„Titel und Objekt sind Pflicht" steht im Code (`nachtragNoetig`). Die
+Erkennung der Objektsperre ohne Frist nimmt die Vorgabefrist ab Jahresende
+der **Archivierung**, nicht des Eingangs.
+
+Zwei Dinge aus dem Review, die ueber das ADR hinausgehen: Das Ende der
+Gueltigkeit setzt nach der Archivierung nur, wer in der Ablage
+**bearbeiten** darf, und nie vor dem Tag der Archivierung — sonst
+bestimmte ein Leser per Datum den Loeschzeitpunkt. Und
+`einschraenkung.loeschbar_ab` ist ebenfalls nullable: Ein Loeschanspruch an
+einem Mietvertrag ohne Ende wird eingetragen und wartet. **Offen:** Eine
+eingeschraenkte Akte ist fuer alle unsichtbar, also kann dort niemand das
+Ende eintragen — der Anspruch wartet, bis es einen Weg ueber die
+Loeschverwaltung gibt.
 
 ## Kontext
 

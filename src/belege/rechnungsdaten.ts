@@ -16,6 +16,7 @@
 
 import type { PoolClient } from 'pg'
 import { alsBenutzer } from '../db'
+import { BELEGARTEN_MIT_RECHNUNGSFAKTEN } from '../belegarten'
 import type { Feldname } from '../extraktion/typen'
 import { FELDER, pflichtfelderFuerDokument } from '../stammdaten/pflichtfeld'
 
@@ -39,7 +40,7 @@ export interface Rechnungsdaten {
   fehlendePflicht: string[]
 }
 
-const BELEGARTEN_MIT_FAKTEN = new Set(['rechnung', 'gutschrift', 'mahnung', 'kundenrechnung'])
+const BELEGARTEN_MIT_FAKTEN = new Set<string>(BELEGARTEN_MIT_RECHNUNGSFAKTEN)
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const LABEL = new Map<Feldname, string>(FELDER.map((f) => [f.name, f.label]))
 

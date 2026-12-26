@@ -465,9 +465,13 @@ Jetzt liest der Worker die Belegart aus dem Text — mit Wörtern, nicht mit
 einem Modell: „Mahnung", „Zahlungserinnerung", „Mahngebühr" machen eine
 Mahnung; „Gutschrift" eine Gutschrift; „Rechnungsnummer" und „Rechnungsdatum"
 eine Rechnung; „Angebot", „Kostenvoranschlag", „Auftragsbestätigung",
-„Lieferschein", „Mängelanzeige" oder „Kündigung" Schriftverkehr. Was im Kopf
-des Belegs steht, zählt doppelt. Eine Mahnung nennt ihre Rechnung — das
-Wort „Rechnung" allein macht daraus keine.
+„Lieferschein", „Mängelanzeige" oder „Kündigung" Schriftverkehr;
+„Teilungserklärung", „Verwaltervertrag", „Mietvertrag",
+„Versicherungsschein", „Energieausweis", „Baugenehmigung" oder
+„Garantieurkunde" eine Dauerakte. Was im Kopf des Belegs steht, zählt
+doppelt. Eine Mahnung nennt ihre Rechnung — das Wort „Rechnung" allein
+macht daraus keine. Und eine Versicherungs*rechnung* nennt ihren Schein:
+Steht eine Rechnungsnummer da, ist es eine Rechnung, keine Dauerakte.
 
 **Umgestellt wird nur, was eindeutig ist.** Ein klarer Sieger mit Abstand
 ist grün, und nur dann wechselt der Beleg die Belegart und mit ihr den
@@ -484,8 +488,8 @@ man sie im Formular *Angaben nachtragen*; was ein Mensch gewählt hat, stellt
 die Erkennung nicht mehr um. Ein Bestandsbeleg aus der Übernahme behält die
 Belegart aus der CSV.
 
-Die Testdaten haben Abläufe für Rechnung, Schriftverkehr, Mahnung und
-Gutschrift. Ein Haus, das eine Belegart nicht bearbeitet, legt dafür keinen
+Die Testdaten haben Abläufe für Rechnung, Schriftverkehr, Mahnung,
+Gutschrift, Kundenrechnung und Dauerakte. Ein Haus, das eine Belegart nicht bearbeitet, legt dafür keinen
 Ablauf an — dann bleibt ein solcher Beleg sichtbar in seinem Eingangsablauf.
 
 ---
@@ -758,6 +762,59 @@ Weil ein Mensch die Rechnung in *Kundenrechnungen* legt, macht die
 Erkennung aus ihr keine Lieferantenrechnung, auch wenn eine Rechnungsnummer
 im Text steht: **Die Ablage begrenzt die Belegart.** Ändern darf sie nur ein
 Mensch.
+
+### Dauerakten
+
+Die Ablage **Dauerakten** nimmt auf, was liegt statt zu laufen:
+Teilungserklärung, Gemeinschaftsordnung, Verwaltervertrag, Mietverträge,
+Versicherungsscheine, Wartungsverträge, Energieausweis, Baugenehmigung,
+Garantieurkunden — Belegart *Dauerakte*. Niemand prüft sie sachlich oder
+kontiert sie. Der Hausstandard hat **eine Stufe**: *Ablegen*, beim
+Objektverantwortlichen, ohne Frist und ohne Eskalation. Der Stempel
+**Abgelegt** archiviert die Akte sofort; sie ist danach fest. *Zur Klärung*
+und *Abgelehnt* bleiben möglich — abgelehnt heißt „das ist keine
+Dauerakte". Ein Mensch stempelt, weil die Erkennung eine Teilungserklärung
+keinem Objekt zuordnen kann und eine falsch abgelegte Akte für immer
+verloren wäre.
+
+Statt Rechnungsdaten trägt eine Dauerakte **Titel** (Pflicht — der Name,
+unter dem sie gefunden wird), **gültig ab**, **gültig bis**,
+**Vertragspartner** (ein Kreditor, etwa der Versicherer) und **Bauteil**
+(die Garantieurkunde der Heizung gehört zur Heizung). Objekt und Kategorie
+sind dieselben wie bei jedem Beleg. Titel und Gültigkeit liest das System
+aus dem Text, wenn sie dort beschriftet stehen („Versicherungsbeginn",
+„Laufzeit bis"); der Rest kommt über *Angaben nachtragen*. Wer eine Datei
+im Posteingang in die Ablage *Dauerakten* legt, lädt eine Dauerakte hoch —
+die Belegart folgt der Ablage.
+
+**Die Aufbewahrung beginnt mit dem Ende der Gültigkeit, nicht mit dem
+Eingang.** Solange *gültig bis* leer ist, gilt die Akte bis auf Weiteres
+und hat **keine** Frist — die Belegansicht zeigt „bis auf Weiteres", und
+die Akte erscheint nie unter den löschfälligen Belegen. Kommt der
+Nachfolger (die neue Police, der neue Vertrag), trägt man am Vorgänger das
+Ende der Gültigkeit ein — in der Belegansicht unter *Dauerakte*, die
+**eine** Änderung, die an einer archivierten Akte möglich ist, und sie geht
+nur einmal. Das darf, wer den Beleg in seiner Ablage bearbeiten darf, und
+das Datum liegt nie vor dem Tag der Archivierung: Ein älteres Ende trägt
+man vor dem Ablegen ein. Ist die Akte bereits eingeschränkt (Löschanspruch),
+sieht sie niemand mehr, und der Anspruch wartet. Ab dann rechnet die Frist wie
+immer: zehn Jahre ab Jahresende, oder was für die Belegart hinterlegt ist.
+Der Nachfolger wird über *Storno und Neuerfassung* verkettet; die
+Belegansicht zeigt *Ersetzt* und *Ersetzt durch*. Die Objektsperre im
+Speicher wird für zehn Jahre ab Archivierung gesetzt und beim Ende der
+Gültigkeit **verlängert**, nie verkürzt.
+
+**Das Merkmal „Dauerakte" ist etwas anderes als die Belegart.** Es steht
+unter *Merkmale* in jeder Belegansicht und heißt an einer Rechnung oder
+einem Protokoll: Dieser Beleg gehört *zusätzlich* in die Dauerakte des
+Objekts — die Rechnung der neuen Heizung, das Abnahmeprotokoll. Beim
+Verwalterwechsel landen beide im Ordner `dauerakte/` der Objektakte, das
+Manifest sagt, was Belegart und was Merkmal war. Setzen darf das Merkmal,
+wer den Beleg in seiner Ablage bearbeiten darf. Das zweite Merkmal der
+Testdaten, *umlagefähig*, ist vorbereitet und wirkt noch nirgends.
+
+Mieter sehen keine Dauerakten — auch nicht den eigenen Mietvertrag; ob und
+welche sie sehen sollen, ist eine Frage an das Haus, die offen bleibt.
 
 ### Rechte je Ablage
 

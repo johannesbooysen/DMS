@@ -8,8 +8,8 @@ vorhanden ist. Das *Warum* steht in [konzept.md](konzept.md) und den
 [Architekturentscheidungen](adr/), das *Wie bediene ich es* im
 [Handbuch](handbuch.md).
 
-Auf einen Blick: 85 Tabellen, 208 Policies,
-134 Module, 1135 Testfaelle in 72 Dateien,
+Auf einen Blick: 86 Tabellen, 209 Policies,
+137 Module, 1158 Testfaelle in 74 Dateien,
 11 Architekturentscheidungen, 3 markierte offene Stellen.
 
 ## Befehle
@@ -655,6 +655,14 @@ Policies: 2
 Jede Ablage hat ihren Ablauf -- und Kundenrechnungen als dritte Ablage
 
 
+### `supabase/migrations/20261226100000_dauerakte.sql`
+
+Dauerakte als Belegart mit Ablegestufe -- nicht als Merkmal, nicht als
+
+Tabellen: `dms`
+
+Policies: 1
+
 ## Module
 
 | Datei | Aufgabe |
@@ -705,8 +713,10 @@ Jede Ablage hat ihren Ablauf -- und Kundenrechnungen als dritte Ablage
 | [`src/archiv/objektakte.ts`](../src/archiv/objektakte.ts) | Objektakte für den Verwalterwechsel |
 | [`src/archiv/objektsperre.ts`](../src/archiv/objektsperre.ts) | Objektsperre — was der Speicher selbst schützt |
 | [`src/auswertung/index.ts`](../src/auswertung/index.ts) | Auswertungen (Konzept §24.11) |
+| [`src/belegarten.ts`](../src/belegarten.ts) | Die Belegarten -- an **einer** Stelle |
 | [`src/belege/ablage.ts`](../src/belege/ablage.ts) | Einen Beleg in eine andere Ablage legen |
 | [`src/belege/belegweg.ts`](../src/belege/belegweg.ts) | Der Belegweg -- die Kette dieses Belegs, mit dem, was darin geschehen ist |
+| [`src/belege/dauerakte.ts`](../src/belege/dauerakte.ts) | Dauerakte -- die Fakten eines Dokuments, das liegt (ADR 0011) |
 | [`src/belege/erklaerung.ts`](../src/belege/erklaerung.ts) | Warum ist dieser Beleg hier? |
 | [`src/belege/liste.ts`](../src/belege/liste.ts) | Interne Belegeinsicht: Akte, Feed, gefilterte Liste, Volltext |
 | [`src/belege/nachtragen.ts`](../src/belege/nachtragen.ts) | Angaben von Hand nachtragen -- die manuelle Zuordnung (Konzept 13: "rot: |
@@ -728,6 +738,7 @@ Jede Ablage hat ihren Ablauf -- und Kundenrechnungen als dritte Ablage
 | [`src/export/index.ts`](../src/export/index.ts) | Belege ausgeben — mit den Layern, die zur Variante gehören |
 | [`src/export/pdf.ts`](../src/export/pdf.ts) | Layer in ein PDF einbrennen |
 | [`src/export/varianten.ts`](../src/export/varianten.ts) | Welche Layer in welchen Export gehören — und wie er gebaut wird |
+| [`src/extraktion/dauerakte.ts`](../src/extraktion/dauerakte.ts) | Erkennung fuer Dauerakten -- Regeln, kein Modell (ADR 0011) |
 | [`src/extraktion/einstellung.ts`](../src/extraktion/einstellung.ts) | Welche freie Erkennung eingestellt ist -- ohne die Anbieter selbst zu |
 | [`src/extraktion/index.ts`](../src/extraktion/index.ts) | Auswahl des Anbieters und Übernahme der Ergebnisse |
 | [`src/extraktion/ollama.ts`](../src/extraktion/ollama.ts) | Lokales Modell über Ollama |
@@ -807,11 +818,13 @@ Jede Ablage hat ihren Ablauf -- und Kundenrechnungen als dritte Ablage
 | [`tests/ausfuehrbarkeit.test.ts`](../tests/ausfuehrbarkeit.test.ts) | 6 | Niemand darf stempeln, Zustaendigkeit ohne Menschen, Genau eine Person |
 | [`tests/auswertung.test.ts`](../tests/auswertung.test.ts) | 19 | Durchlaufzeiten, Verfallene Skonti, Aelteste offene Belege, Mandantentrennung |
 | [`tests/belegart.test.ts`](../tests/belegart.test.ts) | 10 | Erkennung, Wechsel des Ablaufs |
+| [`tests/belegarten.test.ts`](../tests/belegarten.test.ts) | 3 | Die Belegart-Konstante |
 | [`tests/belegliste.test.ts`](../tests/belegliste.test.ts) | 41 | Feed, Akte eines Objekts, Filter, Volltext, Eigene Eingaenge, Die Sichtbarkeitsgrenze -- in jeder Sicht, Feed oder Suche, Der archivierte Beleg bleibt auffindbar, Feldsuche |
 | [`tests/belegweg.test.ts`](../tests/belegweg.test.ts) | 7 | Belegweg, Stand in der Belegsuche: Aufgabe und Stempelbarkeit je Stufe |
 | [`tests/benachrichtigung.test.ts`](../tests/benachrichtigung.test.ts) | 16 | Der Zaehler, Der Wunsch, Die Sammelmail, Die Weissliste |
 | [`tests/benutzer-kennung.test.ts`](../tests/benutzer-kennung.test.ts) | 4 | Benutzerkennung |
 | [`tests/betrieb.test.ts`](../tests/betrieb.test.ts) | 8 | Das Lebenszeichen, Der Worker-Dienstname |
+| [`tests/dauerakte.test.ts`](../tests/dauerakte.test.ts) | 20 | Der Ablauf, Abgelegt ohne Titel, Nach der Archivierung, Sichtbarkeit, Die Erkennung, Nachtragen von Hand, Das Belegmerkmal "Dauerakte", Die Objektsperre, gegen den Speicher |
 | [`tests/eingang-abschluss.test.ts`](../tests/eingang-abschluss.test.ts) | 11 | Abschluss des Posteingangs, Die Einstellung |
 | [`tests/eingang.test.ts`](../tests/eingang.test.ts) | 24 | Überwachter Ordner, Mail: was aus einer Nachricht wird, Mail als Quelle, Mail als Schriftverkehr, Mehrere Quellen, Mandantengrenze, Eigene Quellenart |
 | [`tests/einsicht.test.ts`](../tests/einsicht.test.ts) | 43 | Token, Der Ablauf ist hart, Mietersicht -- gerechnet, nicht freigegeben, Eigentuemer und Beirat, Was nie nach draussen geht, Der Umfang wird je Aufruf geprueft, Die Datei selbst, Zugriffsprotokoll, Die Grenze im Haus, Rechte, Link per Mail |
@@ -891,6 +904,6 @@ Jede Ablage hat ihren Ablauf -- und Kundenrechnungen als dritte Ablage
 
 | Fundstelle |
 |---|
-| [`src/worker/aufbereitung.ts:458`](../src/worker/aufbereitung.ts) |
+| [`src/worker/aufbereitung.ts:464`](../src/worker/aufbereitung.ts) |
 | [`src/workflow/engine.ts:105`](../src/workflow/engine.ts) |
 | [`src/workflow/engine.ts:234`](../src/workflow/engine.ts) |

@@ -16,6 +16,7 @@
  */
 
 import Link from 'next/link'
+import { BELEGARTEN, BELEGART_NAMEN } from '@/belegarten'
 import {
   fristenLaden,
   kontenLaden,
@@ -73,14 +74,7 @@ const ZAHLUNGSART = [
   { wert: 'lastschrift', text: 'Lastschrift' },
 ]
 
-const BELEGART = [
-  { wert: 'rechnung', text: 'Rechnung' },
-  { wert: 'gutschrift', text: 'Gutschrift' },
-  { wert: 'mahnung', text: 'Mahnung' },
-  { wert: 'kundenrechnung', text: 'Kundenrechnung' },
-  { wert: 'schriftverkehr', text: 'Schriftverkehr' },
-  { wert: 'sonstiges', text: 'Sonstiges' },
-]
+const BELEGART = BELEGARTEN.map((b) => ({ wert: b, text: BELEGART_NAMEN[b] }))
 
 const IBAN_MARKE: Record<string, string> = {
   verifiziert: 'var(--farbe-gruen)',

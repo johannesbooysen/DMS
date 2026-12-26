@@ -26,19 +26,12 @@ import { entwurfFuerAblageAktion } from '@/app/lib/konfig-aktionen'
 import { rechtelage, rollenLaden } from '@/stammdaten'
 import { ablagenablaeufe } from '@/workflow/konfiguration'
 import { ABLAGE_RECHTE, ablagenLaden, ablagerechteLaden, BELEGARTEN, type Ablagerecht } from '@/stammdaten/ablagen'
+import { belegartName } from '@/belegarten'
 
 export const dynamic = 'force-dynamic'
 
 const HIER = '/stammdaten/ablagen'
 
-const BELEGART: Record<string, string> = {
-  rechnung: 'Rechnung',
-  gutschrift: 'Gutschrift',
-  mahnung: 'Mahnung',
-  kundenrechnung: 'Kundenrechnung',
-  schriftverkehr: 'Schriftverkehr',
-  sonstiges: 'Sonstiges',
-}
 
 const RECHT: Record<Ablagerecht, string> = {
   ansehen: 'ansehen',
@@ -54,7 +47,7 @@ function Belegartenwahl({ gewaehlt }: { gewaehlt: string[] }) {
       <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', fontSize: '0.8rem' }}>
         {BELEGARTEN.map((b) => (
           <label key={b} style={{ whiteSpace: 'nowrap' }}>
-            <input type="checkbox" name="belegart" value={b} defaultChecked={gewaehlt.includes(b)} /> {BELEGART[b] ?? b}
+            <input type="checkbox" name="belegart" value={b} defaultChecked={gewaehlt.includes(b)} /> {belegartName(b)}
           </label>
         ))}
       </span>
@@ -143,7 +136,7 @@ export default async function Ablagen({
                   ) : a.belegarten.length === 0 ? (
                     <span className="leise">keine</span>
                   ) : (
-                    a.belegarten.map((b) => BELEGART[b] ?? b).join(', ')
+                    a.belegarten.map((b) => belegartName(b)).join(', ')
                   )}
                 </td>
                 <td style={zelle}>
@@ -156,7 +149,7 @@ export default async function Ablagen({
                     .filter((l) => l.ablageId === a.id)
                     .map((l) => (
                       <div key={l.belegart} className="klein" style={{ whiteSpace: 'nowrap' }}>
-                        <span className="leise">{BELEGART[l.belegart] ?? l.belegart}: </span>
+                        <span className="leise">{belegartName(l.belegart)}: </span>
                         {l.eigener !== null ? (
                           <Link href={`/konfiguration/${l.eigener.id}`}>eigener Ablauf, Fassung {l.eigener.version}</Link>
                         ) : l.standard !== null ? (
@@ -226,12 +219,12 @@ export default async function Ablagen({
             {ohneAblage.length > 0 && standard !== null && (
               <>
                 Ohne eigene Ablage, landen im Standard „{standard.name}“:{' '}
-                {ohneAblage.map((b) => BELEGART[b] ?? b).join(', ')}.{' '}
+                {ohneAblage.map((b) => belegartName(b)).join(', ')}.{' '}
               </>
             )}
             {doppelt.length > 0 && (
               <span className="orange">
-                In mehreren Ablagen (die niedrigere Sortierung gewinnt): {doppelt.map((b) => BELEGART[b] ?? b).join(', ')}.
+                In mehreren Ablagen (die niedrigere Sortierung gewinnt): {doppelt.map((b) => belegartName(b)).join(', ')}.
               </span>
             )}
           </p>

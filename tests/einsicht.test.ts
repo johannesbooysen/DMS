@@ -121,7 +121,11 @@ describe('Token', () => {
 
     const g = await einsichtAufloesen(token)
     expect(g?.gueltigBis).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(new Date(g!.gueltigBis).getFullYear()).toBe(new Date().getFullYear())
+    // Sieben Tage ab heute -- ueber den Jahreswechsel hinweg kann das das
+    // naechste Jahr sein (gefunden am 26.12.2026).
+    const erwartet = new Date()
+    erwartet.setDate(erwartet.getDate() + 7)
+    expect(new Date(g!.gueltigBis).getFullYear()).toBe(erwartet.getFullYear())
 
     const belege = await einsichtBelege(gewaehrungId)
     for (const b of belege) {

@@ -78,6 +78,7 @@ export function Nachtragsformular({
   pflicht = [],
   fehlt = [],
   extraktion = false,
+  titel = null,
 }: {
   dokumentId: string
   aufgabeId: string
@@ -90,8 +91,11 @@ export function Nachtragsformular({
   fehlt?: readonly Feldname[]
   /** Ob eine automatische Erkennung eingerichtet ist. */
   extraktion?: boolean
+  /** Dauerakte: der Titel, der schon dasteht -- als Platzhalter. */
+  titel?: string | null
 }) {
-  const rechnung = belegart !== 'schriftverkehr' && belegart !== 'sonstiges'
+  const dauerakte = belegart === 'dauerakte'
+  const rechnung = belegart !== 'schriftverkehr' && belegart !== 'sonstiges' && !dauerakte
   const istPflicht = (f: Feldname) => pflicht.includes(f)
   const vorn = FAKTEN.filter((e) => IMMER_VORN.includes(e.feld) || istPflicht(e.feld))
   const hinten = FAKTEN.filter((e) => !vorn.includes(e))
@@ -105,7 +109,9 @@ export function Nachtragsformular({
       <p className="leise klein" style={{ marginTop: 0 }}>
         {ohneObjekt
           ? 'Ohne Objekt hat diese Aufgabe niemanden. Was erkannt wurde, steht schon da; der Rest kommt von Hand.'
-          : belegart === 'kundenrechnung'
+          : dauerakte
+            ? 'Eine Dauerakte braucht einen Titel, unter dem sie gefunden wird. Gültigkeit, Vertragspartner und Bauteil sind freiwillig.'
+            : belegart === 'kundenrechnung'
             ? 'Ohne Kunden hat die Rechnung keinen Empfänger. Was erkannt wurde, steht schon da; der Rest kommt von Hand.'
             : 'Ohne Kreditor gibt es keine Freigabe. Was erkannt wurde, steht schon da; der Rest kommt von Hand.'}
       </p>
@@ -127,6 +133,7 @@ export function Nachtragsformular({
             <option value="mahnung">Mahnung</option>
             <option value="kundenrechnung">Kundenrechnung (ausgehend)</option>
             <option value="schriftverkehr">Schriftverkehr (Angebot, Schreiben, Protokoll)</option>
+            <option value="dauerakte">Dauerakte (Vertrag, Urkunde, Schein — liegt statt zu laufen)</option>
             <option value="sonstiges">Sonstiges</option>
           </select>
           <span className="klein leise"> Eine andere Belegart wechselt den Ablauf — nur vor dem ersten Stempel.</span>
@@ -166,6 +173,47 @@ export function Nachtragsformular({
             </select>
             <span className="klein leise"> Mieter oder Eigentümer aus den Stammdaten — der Empfänger der Rechnung.</span>
           </label>
+        )}
+        {dauerakte && (
+          <>
+            <label className="entscheidung-feld">
+              Titel
+              <span className="klein leise"> — Pflicht, z. B. „Teilungserklärung vom 12.03.1987“</span>
+              <input type="text" name="titel" maxLength={200} placeholder={titel ?? ''} />
+            </label>
+            <label className="entscheidung-feld">
+              Gültig ab
+              <input type="date" name="gueltigVon" />
+            </label>
+            <label className="entscheidung-feld">
+              Gültig bis
+              <span className="klein leise"> — leer heißt bis auf Weiteres; die Aufbewahrung beginnt mit dem Ende</span>
+              <input type="date" name="gueltigBis" />
+            </label>
+            <label className="entscheidung-feld">
+              Vertragspartner
+              <select name="vertragspartnerKreditorId" defaultValue="">
+                <option value="">— unverändert —</option>
+                {auswahl.kreditoren.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="entscheidung-feld">
+              Bauteil
+              <select name="bauteilId" defaultValue="">
+                <option value="">— unverändert —</option>
+                {auswahl.bauteile.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.objektnummer} — {b.bezeichnung}
+                  </option>
+                ))}
+              </select>
+              <span className="klein leise"> Garantieurkunde oder Wartungsvertrag eines Bauteils.</span>
+            </label>
+          </>
         )}
         {rechnung && (
           <>

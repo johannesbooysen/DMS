@@ -15,7 +15,8 @@ import { alsBenutzer } from '../db'
 import { entwurfKopieren, hausstandard } from '../workflow/konfiguration'
 import { mussGewirktHaben, NichtErlaubt, NichtMoeglich, type Eingaben } from './index'
 
-export const BELEGARTEN = ['rechnung', 'gutschrift', 'mahnung', 'kundenrechnung', 'schriftverkehr', 'sonstiges'] as const
+export { BELEGARTEN } from '../belegarten'
+import { BELEGARTEN } from '../belegarten'
 
 /**
  * Rechte, die sich je Ablage vergeben lassen -- genau die, die je Ablage

@@ -202,7 +202,7 @@ sie ohnehin findet:
 
 ## 2. Das Datenmodell
 
-85 Tabellen. Sie sind der Gegenstand der Aufbewahrung — was
+86 Tabellen. Sie sind der Gegenstand der Aufbewahrung — was
 hier nicht steht, wird auch nicht aufbewahrt.
 
 | Tabelle | Angelegt in |
@@ -292,6 +292,7 @@ hier nicht steht, wird auch nicht aufbewahrt.
 | `paginierung_zaehler` | [`20261002100000_eingangsstempel_paginierung.sql`](../supabase/migrations/20261002100000_eingangsstempel_paginierung.sql) |
 | `dms` | [`20261006150000_ablagen.sql`](../supabase/migrations/20261006150000_ablagen.sql) |
 | `dms` | [`20261006170000_schriftverkehr_verteilung.sql`](../supabase/migrations/20261006170000_schriftverkehr_verteilung.sql) |
+| `dms` | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
 
 ## 3. Unveränderlichkeit: die Trigger
 
@@ -336,6 +337,8 @@ eine Absichtserklärung — hier ist sie eine Sperre.
 | `schriftverkehr_regel_pruefen` | `dms` | before insert or update | [`20261006170000_schriftverkehr_verteilung.sql`](../supabase/migrations/20261006170000_schriftverkehr_verteilung.sql) |
 | `prozessdefinition_ablage_pruefen` | `dms` | before insert or update of ablage_id | [`20261009100000_ablage_ablauf_kundenrechnung.sql`](../supabase/migrations/20261009100000_ablage_ablauf_kundenrechnung.sql) |
 | `rechnung_fakten_zahlungsziel_faelligkeit` | `dms` | after insert or update of zahlungsziel | [`20261009100000_ablage_ablauf_kundenrechnung.sql`](../supabase/migrations/20261009100000_ablage_ablauf_kundenrechnung.sql) |
+| `dauerakte_fakten_archiv_schutz` | `dms` | before insert or update or delete | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
+| `dauerakte_fakten_frist` | `dms` | after insert or update of gueltig_bis | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
 
 ## 4. Zugriffsschutz: die Policies
 
@@ -758,6 +761,12 @@ belegt.
 - stellt nichts um, was ein Mensch gewaehlt hat
 - weist von Hand eine Belegart ohne Ablauf ab
 
+### [`tests/belegarten.test.ts`](../tests/belegarten.test.ts)
+
+- entspricht der check-Bedingung an dokument.belegart
+- hat fuer jede Belegart einen Namen und kennt keine fremde
+- zaehlt Dauerakte und Schriftverkehr nicht zu den Belegarten mit Rechnungsfakten
+
 ### [`tests/belegliste.test.ts`](../tests/belegliste.test.ts)
 
 - zeigt den eigenen Beleg
@@ -848,6 +857,29 @@ belegt.
 - laesst sich nicht von Hand setzen
 - zeigt allen dasselbe -- die Tabelle hat bewusst keinen Mandanten
 - ist der, den der Worker eintraegt
+
+### [`tests/dauerakte.test.ts`](../tests/dauerakte.test.ts)
+
+- nimmt den einstufigen Hausstandard und legt die Aufgabe beim Objektverantwortlichen ab
+- "Abgelegt" archiviert -- ohne Ende der Gueltigkeit ohne Frist
+- eine Dauerakte ohne Ende steht nie in loeschfaellig
+- mit Ende der Gueltigkeit rechnet die Frist ab dessen Jahresende, nicht ab dem Eingang
+- wird abgewiesen -- nach dem Stempel bekaeme die Akte nie mehr einen Namen
+- setzt das Ende der Gueltigkeit die Frist -- einmal; ein zweites Setzen wird abgewiesen
+- wer nur sieht, setzt kein Ende der Gueltigkeit -- und rueckdatiert wird nicht
+- ein Loeschanspruch an einer Dauerakte ohne Ende wird eingetragen und wartet auf das Ende der Gueltigkeit
+- ist die Faktentabelle sonst fest und das Objekt auch
+- ein fremder Mandant sieht keine dauerakte_fakten
+- ein Mieter sieht keine Dauerakte
+- macht aus einer Versicherungsrechnung keine Dauerakte
+- macht aus einem Versicherungsschein keinen Schriftverkehr
+- erkennt eine Teilungserklaerung und einen Verwaltervertrag
+- liest Titel und Gueltigkeit mit Regeln -- und schreibt nur, was leer ist
+- braucht Objekt und Titel -- und der Titel kommt aus dem Formular
+- weist ein Ende vor dem Beginn ab
+- heisst an einer Rechnung: gehoert zusaetzlich in die Akte -- gesetzt von Hand, und nur mit Recht
+- bekommt ohne Frist die Vorgabefrist ab Archivierung und wird spaeter verlaengert, nie verkuerzt
+- verlaengert die Sperre der archivierten Fassung im Speicher
 
 ### [`tests/eingang-abschluss.test.ts`](../tests/eingang-abschluss.test.ts)
 
