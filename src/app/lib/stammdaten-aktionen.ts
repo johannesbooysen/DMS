@@ -64,7 +64,7 @@ import {
   NichtMoeglich as PresetNichtMoeglich,
 } from '@/stammdaten/presets'
 import { alsBenutzer } from '@/db'
-import { anbindungAnlegen, anbindungUmschalten } from '@/stammdaten/anbindung'
+import { anbindungAnlegen, anbindungAnmeldungSetzen, anbindungUmschalten } from '@/stammdaten/anbindung'
 import { anbindungJetzt } from '@/anbindung'
 import { angemeldeterBenutzer } from '@/app/lib/sitzung'
 
@@ -180,6 +180,9 @@ export async function anbindungAnlegenAktion(f: FormData): Promise<void> {
 }
 export async function anbindungUmschaltenAktion(f: FormData): Promise<void> {
   await versuchen(f, anbindungUmschalten)
+}
+export async function anbindungAnmeldungAktion(f: FormData): Promise<void> {
+  await versuchen(f, anbindungAnmeldungSetzen)
 }
 export async function anbindungJetztAktion(f: FormData): Promise<void> {
   await versuchen(f, (benutzerId, e) => anbindungJetzt(benutzerId, String(e['id'] ?? '')))

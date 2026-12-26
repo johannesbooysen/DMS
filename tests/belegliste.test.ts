@@ -442,6 +442,13 @@ describe('Der archivierte Beleg bleibt auffindbar', () => {
 describe('Feldsuche', () => {
   /** Ein zweiter Beleg mit eigener Nummer, eigenem Betrag und IBAN im Beleg. */
   let zweiter: string
+  /** Was ein Fall zusaetzlich anlegt -- sonst zaehlt der Fehlerkorb-Test
+   *  beim naechsten Lauf der Suite liegengebliebene Belege als Haenger. */
+  const weitere: string[] = []
+  afterEach(async () => {
+    await belegEntfernen(zweiter)
+    for (const id of weitere.splice(0)) await belegEntfernen(id)
+  })
   beforeEach(async () => {
     zweiter = await belegAnlegen({ text: 'Wartung der Heizungsanlage, Kessel Nordflügel.' })
     await direkt(
@@ -493,6 +500,7 @@ describe('Feldsuche', () => {
     // Der aeltere Beleg traegt die Nummer, der juengere nur das Wort im Text:
     // Alter allein wuerde den juengeren nach oben stellen.
     const juenger = await belegAnlegen({ text: 'Bezug: RG-2026-4711 vom Vormonat.' })
+    weitere.push(juenger)
     const treffer = await alsBenutzer(ANNA, (c) => suchen(c, { volltext: 'RG-2026-4711' }))
     const ids = treffer.map((z) => z.id)
     expect(ids).toContain(juenger)

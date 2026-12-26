@@ -342,6 +342,7 @@ eine Absichtserklärung — hier ist sie eine Sperre.
 | `dauerakte_fakten_archiv_schutz` | `dms` | before insert or update or delete | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
 | `dauerakte_fakten_frist` | `dms` | after insert or update of gueltig_bis | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
 | `anbindung_lauf_unveraenderlich` | `dms` | before update or delete | [`20261226120000_anbindung.sql`](../supabase/migrations/20261226120000_anbindung.sql) |
+| `anbindung_anmeldung_schutz` | `dms` | before insert or update | [`20261226130000_anbindung_anmeldung.sql`](../supabase/migrations/20261226130000_anbindung_anmeldung.sql) |
 
 ## 4. Zugriffsschutz: die Policies
 
@@ -668,6 +669,39 @@ belegt.
 - schreibt Befunde eines getragenen Laufs in den Lauf, nicht rot an die Anbindung
 - ist append-only: ein Lauf laesst sich weder aendern noch loeschen
 - laesst einen Lauf nur fuer eine Anbindung des eigenen Mandanten vermerken
+
+### [`tests/anmeldung-wirt.test.ts`](../tests/anmeldung-wirt.test.ts)
+
+- ist ein https-Ursprung ohne Pfad
+- wird gespeichert, wie der Browser den Origin schickt
+- wird beim Eintragen geprueft, und das JWT-Geheimnis traegt das Praefix
+- setzt nur, wer Benutzer verwalten darf -- Stammdaten pflegen reicht nicht
+- nennt die aktive Anbindung mit Oberflaeche, ohne Geheimnis
+- laesst eine Anbindung ohne Oberflaeche aus
+- findet den Wirt an Aussteller und Herkunft, Herkunft ohne Gross/Klein
+- weist fremden Aussteller, fremde oder fehlende Herkunft und Unlesbares ab
+- weist zwei Zeilen mit derselben Adresse und Oberflaeche als mehrdeutig ab
+- nimmt ein gueltiges Token des Projekts an
+- weist fremde Signatur, falsche Zielgruppe, fremden Aussteller und noch nicht Gueltiges ab
+- nennt Ablauf und unbekannten Schluessel als eigene Klassen
+- weist ein unsigniertes Token (alg none) ab
+- weist ein anonymes Token und eines ohne Kennung ab
+- prueft symmetrisch signierte Token gegen das Geheimnis aus der Umgebung
+- verlangt das Geheimnis und prueft Variablenname und Adresse noch einmal
+- findet den gespiegelten Benutzer und vermerkt die Anmeldung
+- legt keinen Benutzer an: unbekannte Kennung heisst niemand
+- sucht nur im Haus der Anbindung, die die Pruefung getragen hat
+- findet niemanden, wenn die Anbindung abgeschaltet oder ohne Oberflaeche ist
+- traegt je Projekt ein JWT-Geheimnis: Haus B kann kein eigenes waehlen
+- laesst Haus B mit eigenem Geheimnis kein Token fuer Haus A bauen
+- meldet mit einem gueltigen Formular an, setzt das Cookie und leitet weiter
+- weist ein Formular ohne oder mit fremder Herkunft ab, ohne Cookie
+- leitet nie nach draussen, auch wenn der Wirt es verlangt
+- nimmt nur Formulare an und sagt "gesperrt" fuer einen gesperrten Benutzer
+- beendet eine schon laufende Sitzung im selben Browser
+- endet in einer gewoehnlichen DMS-Sitzung unter dem Namen des Wirts
+- kann als einziger Anmeldeweg eines Hauses gewaehlt werden -- ausdruecklich, nie als Rueckfall
+- bleibt fuer einen anderen Mandanten unsichtbar
 
 ### [`tests/anmeldung.test.ts`](../tests/anmeldung.test.ts)
 

@@ -2,6 +2,11 @@
 
 **Status:** angenommen (2026-08-31)
 **Betrifft:** `supabase/migrations/20260831180000_anmeldung.sql`, `src/anmeldung/`, `src/app/lib/sitzung.ts`
+**Ergänzt:** 2026-12-26 — zweiter Anmeldeweg über das Token eines angebundenen
+Hausverwaltungssystems ([ADR 0012](0012-anbindung-hausverwaltung.md), Punkt 5,
+`src/anmeldung/wirt.ts`). Die Auflage aus Entscheidung 1 hat getragen: eine
+Datei, kein Umbau; Sitzung und Zuordnungsregel („kein Benutzer wird angelegt")
+bleiben dieselben.
 
 ## Ausgangslage
 

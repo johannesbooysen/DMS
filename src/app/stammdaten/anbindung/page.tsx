@@ -16,12 +16,13 @@ import { anbindungenLaden, laeufeLaden, QUELLEN } from '@/stammdaten/anbindung'
 import { rechtelage } from '@/stammdaten'
 import {
   anbindungAnlegenAktion,
+  anbindungAnmeldungAktion,
   anbindungJetztAktion,
   anbindungUmschaltenAktion,
 } from '@/app/lib/stammdaten-aktionen'
 import { angemeldeterBenutzer } from '@/app/lib/sitzung'
 import { seit, Seitenrahmen } from '@/app/lib/darstellung'
-import { Anlegen, Auswahl, Eingabe, Fehler, Handlung, Marke, NurLesend } from '@/app/lib/stammdaten-teile'
+import { Anlegen, Auswahl, Eingabe, Fehler, Handlung, knopf, Marke, NurLesend } from '@/app/lib/stammdaten-teile'
 
 export const dynamic = 'force-dynamic'
 
@@ -108,6 +109,49 @@ export default async function Anbindung({
                       <Marke text="fehlt auf diesem Server" farbe="var(--farbe-rot)" />
                     )}
                   </div>
+                  <div style={{ fontSize: '0.75rem', marginTop: '0.35rem' }}>
+                    Anmeldung über den Wirt:{' '}
+                    {a.oberflaeche === null ? (
+                      <span className="leise">nicht eingerichtet</span>
+                    ) : (
+                      <>
+                        aus <code>{a.oberflaeche}</code> ·{' '}
+                        {a.jwtVariable === null ? (
+                          <span className="leise">Schlüssel aus dem JWKS des Projekts</span>
+                        ) : (
+                          <>
+                            <code>{a.jwtVariable}</code>{' '}
+                            {a.jwtVorhanden ? (
+                              <Marke text="gesetzt" farbe="var(--farbe-gruen)" />
+                            ) : (
+                              <Marke text="fehlt auf diesem Server" farbe="var(--farbe-rot)" />
+                            )}
+                          </>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  {darf.benutzer && a.aktiv && (
+                    <form action={anbindungAnmeldungAktion} className="filterzeile" style={{ marginTop: '0.35rem' }}>
+                      <input type="hidden" name="zurueck" value={HIER} />
+                      <input type="hidden" name="id" value={a.id} />
+                      <Eingabe
+                        name="oberflaeche"
+                        label="Oberfläche des Wirts (https://…)"
+                        breite="18rem"
+                        wert={a.oberflaeche ?? ''}
+                      />
+                      <Eingabe
+                        name="jwtVariable"
+                        label="JWT-Geheimnis (DMS_ANBINDUNG_…, leer = JWKS)"
+                        breite="16rem"
+                        wert={a.jwtVariable ?? ''}
+                      />
+                      <button type="submit" style={knopf}>
+                        Anmeldung speichern
+                      </button>
+                    </form>
+                  )}
                 </td>
                 <td className="klein">
                   {a.zuletztGeprueft === null ? 'noch nie' : seit(a.zuletztGeprueft)}
@@ -232,6 +276,18 @@ export default async function Anbindung({
           die bestehende abgeschaltet ist.
         </p>
       )}
+
+      <p className="leise winzig" style={{ marginTop: '1.5rem' }}>
+        <strong>Anmeldung über den Wirt.</strong> Mit eingetragener Oberfläche öffnen gespiegelte
+        Benutzer das DMS aus der Hausverwaltung heraus, ohne zweite Anmeldung: Die Hausverwaltung
+        übergibt ihr Zugriffstoken an <code>/api/anmeldung/wirt</code>, das DMS prüft es gegen den
+        Schlüssel des Projekts und legt seine eigene Sitzung an. Angenommen wird nur, was aus
+        der eingetragenen Oberfläche kommt. Ein Benutzer entsteht dabei nie — der Spiegel hat
+        ihn angelegt oder nicht, und Rechte vergibt das DMS. Das JWT-Geheimnis braucht nur ein
+        Projekt, das seine Token noch symmetrisch signiert; sonst bleibt das Feld leer. Einrichten
+        darf das nur, wer <em>Benutzer verwalten</em> darf: Wer bestimmt, mit welchem Token man
+        hereinkommt, bestimmt, wer hereinkommt.
+      </p>
 
       <p style={{ color: 'var(--farbe-text-leise)', fontSize: '0.8rem', marginTop: '1.5rem' }}>
         Die Anbindung arbeitet unter den Rechten dessen, der sie einrichtet. Sie braucht

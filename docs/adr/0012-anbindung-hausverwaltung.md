@@ -257,6 +257,65 @@ sonst wäre sie ein Weg, jedes Geheimnis des Workers an jede Adresse zu
 schicken. Ein Mandant im Wirt gehört zu höchstens einem Haus (zweiter
 eindeutiger Index neben E-1). Eine leere Antwort der Quelle beendet nichts.
 
+## Umsetzung von Punkt 5: Anmeldung über das Token des Wirts (26.12.2026)
+
+Migration 20261226130000, `src/anmeldung/wirt.ts`, Route
+`/api/anmeldung/wirt`. Gebaut wie entschieden, mit vier Festlegungen, die
+die Entscheidung offen ließ:
+
+- **Übergabe als Formular, nicht als Link — und nur als Formular.** Der
+  Wirt schickt den Browser mit einem POST (`token`, `weiter`) zum DMS; die
+  Antwort ist ein 303 mit dem Sitzungscookie. Ein Token in der Adresszeile
+  stünde in Serverlog und Chronik. Ein Bearer-Weg per `fetch` wurde im
+  Review verworfen: Er bräuchte CORS mit Anmeldedaten und baute die
+  Herkunftsprüfung an einer Stelle um, die niemand im Blick hat. Eine schon
+  laufende DMS-Sitzung im selben Browser endet vorher (auch im
+  Entra-Rückweg nachgezogen) — sonst bliebe sie serverseitig offen, ohne
+  dass ein Cookie noch auf sie zeigt.
+- **Aussteller und Herkunft wählen eine Zeile.** Die Anbindung trägt den
+  Ursprung der Oberfläche des Wirts (`anbindung.oberflaeche`, gespeichert
+  wie der Browser den `Origin` schickt). Aussteller des ungeprüften Tokens
+  **und** `Origin` der Anfrage wählen zusammen genau eine aktive Zeile; die
+  Benutzersuche (`dms.wirt_anmeldung_aufloesen(anbindung_id, sub)`) bleibt
+  im Haus dieser Zeile. Vom Reviewer gefunden: Zwei Häuser dürfen dasselbe
+  Projekt nutzen, und hätte der Aussteller allein gewählt und die Suche über
+  alle Häuser der Adresse gereicht, hätte Haus B mit eigenem HS256-Geheimnis
+  ein Token für einen Benutzer von Haus A signieren können. Dazu zwei Regeln
+  im Trigger `anbindung_anmeldung_schutz`: Alle aktiven Anbindungen
+  derselben Adresse tragen **dieselbe** `jwt_variable` (das Geheimnis gehört
+  zum Projekt, nicht zum Haus), und Oberfläche und JWT-Variable setzt nur,
+  wer **Benutzer verwalten** darf — wer bestimmt, mit welchem Token man
+  hereinkommt, bestimmt, wer hereinkommt. Ohne Herkunft gibt es keine
+  Anmeldung (Login-CSRF); ohne eingetragene Oberfläche keine über diesen
+  Wirt — eine Anbindung ist erst einmal nur ein Spiegel.
+- **Zwei Schlüsselwege.** Supabase-Projekte signieren asymmetrisch
+  (ES256/RS256, Schlüssel aus `<adresse>/auth/v1/.well-known/jwks.json`,
+  je Prozess einmal geholt und bei unbekannter Kennung nachgeladen) oder
+  noch symmetrisch (HS256 mit dem JWT-Geheimnis des Projekts). Für Letzteres
+  trägt die Anbindung den **Namen** einer Umgebungsvariablen
+  (`anbindung.jwt_variable`, Präfix `DMS_ANBINDUNG_`, von der Datenbank
+  erzwungen), nie den Wert. Der Algorithmus ist je Weg festgelegt; ein mit dem
+  Geheimnis signiertes Token zählt nicht für einen JWKS-Wirt.
+- **Der Treffer muss eindeutig sein.** Zwei Benutzer mit derselben Kennung
+  im selben Haus wären ein Fehler des Spiegels, und dann gibt es keine
+  Anmeldung — lieber keine als die falsche. `aktiv` wird dort nicht
+  gefiltert, damit der Anmeldeweg „gesperrt" statt „unbekannt" sagt. Ein
+  gesperrter **Einrichter** der Anbindung hält den Spiegel an, nicht die
+  Anmeldung: Die Schranke für den Einzelnen bleibt `benutzer.aktiv`, und wer
+  im Wirt entfernt wurde, bekommt dort kein Token mehr. Der Anmeldeweg prüft
+  Adresse und Variablennamen aus der Zeile noch einmal, bevor er ein JWKS
+  holt oder ein Geheimnis liest; Netz- und Schlüsselfehler stehen im
+  Protokoll als eigene Klasse (`schluessel_nicht_erreichbar`), getrennt vom
+  ungültigen Token. Bewusst hingenommen wie bei Entra: Wer ein gültiges Token
+  seines Wirts hat, erfährt über „unbekannt", ob seine Kennung gespiegelt ist.
+
+Dazu ein dritter Anbieter für `anbieter()`: `DMS_ANMELDUNG=wirt` für ein
+Haus, dessen Benutzer alle aus der Hausverwaltung kommen. Er meldet niemanden
+an; die Anmeldeseite verweist auf die Hausverwaltung. Ausdrücklich gewählt,
+nie Rückfall — ADR 0004 bleibt: Ohne Einrichtung startet die Anwendung nicht.
+Die Sitzung trägt als Anbieter den Namen der Quelle (`remas`), das
+Anmeldeprotokoll Fehlerklassen ohne Tokenteile und Kennungen.
+
 ## Konsequenzen
 
 - **Neues Modul `src/anbindung/`** mit einer Schnittstelle

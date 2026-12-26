@@ -54,3 +54,27 @@ export function adresseAbgelehnt(adresse: string): string | null {
   if (erlaubteHosts().includes(host)) return null
   return 'Die Adresse muss ein Supabase-Projekt sein (https://<projekt>.supabase.co) oder in DMS_ANBINDUNG_HOSTS stehen.'
 }
+
+/**
+ * Der Ursprung der Oberfläche des Wirts, von dem Anmeldungen kommen dürfen.
+ *
+ * Nur ein Ursprung (Schema, Host, Port), kein Pfad: Verglichen wird mit dem
+ * `Origin`-Kopf des Browsers, und der hat keinen Pfad. Hier gilt keine
+ * Host-Grenze wie bei der Adresse -- die Oberfläche eines Lovable-Wirts
+ * liegt auf einer eigenen Domäne, und von hier aus wird nichts dorthin
+ * geschickt; die Prüfung ist eingehend.
+ */
+export function oberflaecheAbgelehnt(oberflaeche: string): string | null {
+  let url: URL
+  try {
+    url = new URL(oberflaeche)
+  } catch {
+    return 'Die Adresse der Oberfläche ist keine gültige URL.'
+  }
+  if (url.protocol !== 'https:') return 'Die Oberfläche des Wirts muss über https:// erreichbar sein.'
+  if (url.username !== '' || url.password !== '') return 'Die Adresse der Oberfläche darf keine Zugangsdaten enthalten.'
+  if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
+    return 'Die Adresse der Oberfläche ist nur der Ursprung (https://host), ohne Pfad.'
+  }
+  return null
+}

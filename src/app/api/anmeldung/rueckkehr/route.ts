@@ -20,6 +20,7 @@ import {
   anmeldungProtokollieren,
   identitaetAufloesen,
   sitzungAnlegen,
+  sitzungBeenden,
   SITZUNG_DAUER_MIN,
   SITZUNG_COOKIE,
   zustandAuspacken,
@@ -73,6 +74,12 @@ export async function GET(anfrage: NextRequest): Promise<NextResponse> {
     await anmeldungProtokollieren('unbekannt', dienst.name, 'kein_benutzer_zur_identitaet')
     return zurAnmeldung(anfrage, 'unbekannt')
   }
+
+  // Eine schon laufende Sitzung im selben Browser endet hier -- sonst bliebe
+  // sie serverseitig offen, ohne dass ein Cookie noch auf sie zeigt, und kein
+  // Abmelden traefe sie mehr.
+  const alt = anfrage.cookies.get(SITZUNG_COOKIE)?.value
+  if (alt !== undefined && alt !== '') await sitzungBeenden(alt)
 
   const token = await sitzungAnlegen(benutzerId, dienst.name)
   if (token === null) {

@@ -35,6 +35,7 @@ import { alsAnmeldung, alsBenutzer, poolSchliessen, verbindungspool } from '../s
 import { anbindungDurchgang, quelleFuer } from '../src/anbindung'
 import { FormAbweichung } from '../src/anbindung/quelle'
 import { SpiegelAbgelehnt, spiegeln } from '../src/anbindung/spiegel'
+import { variableErlaubt } from '../src/anbindung/zugang'
 import { anbindungAnlegen, anbindungenLaden, laeufeLaden } from '../src/stammdaten/anbindung'
 import { NichtErlaubt, NichtMoeglich } from '../src/stammdaten'
 import { ErfundeneQuelle, kleinesHaus } from './hilfe/erfundene-quelle'
@@ -344,12 +345,18 @@ describe('Anbindung als Stammdatum', () => {
 
   it('verraet fuer fremde Variablennamen nicht, ob sie gesetzt sind', async () => {
     await erfundeneAnbindung()
-    // Die Grenze gilt auch, wenn jemand den Namen an der Datenbank vorbei aendert.
-    await alsEigentuemer((c) =>
-      c.query(`update anbindung set schluessel_variable = 'DATABASE_URL' where bezeichnung = $1`, [EINGABEN.bezeichnung]),
-    )
+    // Seit Migration 20261226130000 haelt die Datenbank das Praefix selbst
+    // fest -- ein fremder Name kommt auch am Code vorbei nicht hinein.
+    await expect(
+      alsEigentuemer((c) =>
+        c.query(`update anbindung set schluessel_variable = 'DATABASE_URL' where bezeichnung = $1`, [EINGABEN.bezeichnung]),
+      ),
+    ).rejects.toThrow(/anbindung_variablen_praefix/)
+    // Und der Code prueft trotzdem noch einmal: Eine Zeile mit erlaubtem,
+    // aber nicht gesetztem Namen sagt "fehlt", nie etwas ueber andere Variablen.
     const [a] = (await anbindungenLaden(ADMIN)).filter((x) => x.bezeichnung === EINGABEN.bezeichnung)
     expect(a!.schluesselVorhanden).toBe(false)
+    expect(variableErlaubt('DATABASE_URL')).toBe(false)
   })
 
   it('sagt, ob die Umgebungsvariable gesetzt ist -- nie ihren Wert', async () => {

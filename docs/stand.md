@@ -9,7 +9,7 @@ vorhanden ist. Das *Warum* steht in [konzept.md](konzept.md) und den
 [Handbuch](handbuch.md).
 
 Auf einen Blick: 88 Tabellen, 213 Policies,
-144 Module, 1197 Testfaelle in 76 Dateien,
+147 Module, 1227 Testfaelle in 77 Dateien,
 12 Architekturentscheidungen, 3 markierte offene Stellen.
 
 ## Befehle
@@ -671,6 +671,11 @@ Tabellen: `dms`, `dms`
 
 Policies: 4
 
+### `supabase/migrations/20261226130000_anbindung_anmeldung.sql`
+
+Anmeldung ueber das Token des Wirts (ADR 0012, Punkt 5; ADR 0004 fuer die
+
+
 ## Module
 
 | Datei | Aufgabe |
@@ -687,9 +692,12 @@ Policies: 4
 | [`src/anmeldung/entra.ts`](../src/anmeldung/entra.ts) | Anmeldung über Microsoft Entra ID (OpenID Connect) |
 | [`src/anmeldung/entwicklung.ts`](../src/anmeldung/entwicklung.ts) | Anmeldung ohne Anbieter — ausschließlich für die Entwicklung |
 | [`src/anmeldung/index.ts`](../src/anmeldung/index.ts) | Welcher Identitätsanbieter gilt? |
+| [`src/anmeldung/nur-wirt.ts`](../src/anmeldung/nur-wirt.ts) | Ein Haus, das sich nur über die Hausverwaltung anmeldet |
 | [`src/anmeldung/sitzung.ts`](../src/anmeldung/sitzung.ts) | Sitzungen: anlegen, auflösen, beenden |
+| [`src/anmeldung/wirt.ts`](../src/anmeldung/wirt.ts) | Anmeldung über das Token des Wirts (ADR 0012, Punkt 5) |
 | [`src/anmeldung/ziel.ts`](../src/anmeldung/ziel.ts) | Wohin nach der Anmeldung? |
 | [`src/app/api/anmeldung/rueckkehr/route.ts`](../src/app/api/anmeldung/rueckkehr/route.ts) | Der Rückweg vom Identitätsanbieter |
+| [`src/app/api/anmeldung/wirt/route.ts`](../src/app/api/anmeldung/wirt/route.ts) | Anmeldung aus der Hausverwaltung heraus (ADR 0012, Punkt 5) |
 | [`src/app/api/beleg/[id]/export/route.ts`](../src/app/api/beleg/[id]/export/route.ts) | Beleg als PDF, in einer der vier Varianten aus Konzept 16 |
 | [`src/app/api/beleg/[id]/pdf/route.ts`](../src/app/api/beleg/[id]/pdf/route.ts) | Das Original-PDF -- nur per Range-Request |
 | [`src/app/api/beleg/[id]/seite/[nr]/route.ts`](../src/app/api/beleg/[id]/seite/[nr]/route.ts) | Vorgerenderte Seite als WebP |
@@ -829,6 +837,7 @@ Policies: 4
 | [`tests/ablage.test.ts`](../tests/ablage.test.ts) | 21 | Ablage eines Belegs, Sichtbarkeit je Ablage, Ablagen pflegen, Beleg in eine andere Ablage legen |
 | [`tests/anbindung-remas.test.ts`](../tests/anbindung-remas.test.ts) | 11 | Zuordnung Remas → DMS, RemasQuelle ueber die Supabase-Schnittstelle |
 | [`tests/anbindung.test.ts`](../tests/anbindung.test.ts) | 28 | Spiegel: anlegen und idempotent, Spiegel: Form und Rechte, Mandantentrennung, Anbindung als Stammdatum, Durchgang und Laufprotokoll |
+| [`tests/anmeldung-wirt.test.ts`](../tests/anmeldung-wirt.test.ts) | 30 | Oberflaeche des Wirts, Wirte, ueber die man sich anmelden kann, Schritt 1: Aussteller und Herkunft, Schritte 2 und 3: Token, Schritt 4: Benutzer, Zwei Haeuser, ein Projekt, Die Route, Der ganze Weg ohne Route |
 | [`tests/anmeldung.test.ts`](../tests/anmeldung.test.ts) | 37 | Sitzung, Eine Sitzung verfaellt, Wer keine Sitzung bekommt, Identitaet und Benutzer, Der Zustand zwischen Hinweg und Rueckweg, Weiterleitungsziel, Anbieterwahl, Entwicklungsanbieter, Protokoll, Sichtbarkeit der Sitzungen |
 | [`tests/archiv.test.ts`](../tests/archiv.test.ts) | 35 | Aufbewahrungsfrist, Archivieren, Nach der Archivierung ist Schluss, Storno statt Korrektur, DSGVO gegen GoBD, Objektakte für den Verwalterwechsel |
 | [`tests/aufbereitung.test.ts`](../tests/aufbereitung.test.ts) | 15 | Seitentext, Textlayer-Erkennung, Vorrendern, Formaterkennung, Aufbereitung |

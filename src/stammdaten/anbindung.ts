@@ -14,7 +14,7 @@
 import type { PoolClient } from 'pg'
 import { alsBenutzer } from '@/db'
 import { NichtErlaubt, NichtMoeglich, mussGewirktHaben, type Eingaben } from './index'
-import { adresseAbgelehnt, variableErlaubt } from '@/anbindung/zugang'
+import { adresseAbgelehnt, oberflaecheAbgelehnt, variableErlaubt } from '@/anbindung/zugang'
 
 const text = (w: string | null | undefined): string | null => {
   const s = String(w ?? '').trim()
@@ -40,6 +40,14 @@ async function schreiben<T>(benutzerId: string, aktion: (c: PoolClient) => Promi
     if (meldung.includes('anbindung_ein_mandant_je_wirt')) {
       throw new NichtMoeglich('Dieser Mandant im Hausverwaltungssystem ist schon an ein anderes Haus angebunden.')
     }
+    if (meldung.includes('nur ein, wer Benutzer verwalten darf')) {
+      throw new NichtErlaubt('Die Anmeldung über den Wirt richtet nur ein, wer Benutzer verwalten darf.')
+    }
+    if (meldung.includes('dasselbe JWT-Geheimnis')) {
+      throw new NichtMoeglich(
+        'Ein anderes Haus nutzt dasselbe Projekt mit einem anderen JWT-Geheimnis. Das Geheimnis gehört zum Projekt; beide Anbindungen nennen dieselbe Variable.',
+      )
+    }
     if (meldung.includes('duplicate key')) throw new NichtMoeglich('Diesen Eintrag gibt es bereits.')
     throw fehler
   }
@@ -60,6 +68,11 @@ export interface Anbindungszeile {
   schluesselVorhanden: boolean
   externerMandant: string
   taktSekunden: number
+  /** Ursprung der Oberfläche des Wirts; null = keine Anmeldung über den Wirt. */
+  oberflaeche: string | null
+  /** Name der Variablen mit dem JWT-Geheimnis; null = Schlüssel aus dem JWKS. */
+  jwtVariable: string | null
+  jwtVorhanden: boolean
   aktiv: boolean
   zuletztGeprueft: Date | null
   zuletztErfolg: Date | null
@@ -72,7 +85,8 @@ export async function anbindungenLaden(benutzerId: string): Promise<Anbindungsze
   const zeilen = await alsBenutzer(benutzerId, async (c) => {
     const { rows } = await c.query<Record<string, unknown>>(
       `select a.id, a.quelle, a.bezeichnung, a.adresse, a.schluessel_variable, a.externer_mandant,
-              a.takt_sekunden, a.aktiv, a.zuletzt_geprueft, a.zuletzt_erfolg, a.letzter_fehler,
+              a.takt_sekunden, a.oberflaeche, a.jwt_variable,
+              a.aktiv, a.zuletzt_geprueft, a.zuletzt_erfolg, a.letzter_fehler,
               b.name as traeger, coalesce(b.aktiv, false) as traeger_aktiv
          from anbindung a
          left join benutzer b on b.id = a.angelegt_von
@@ -82,6 +96,7 @@ export async function anbindungenLaden(benutzerId: string): Promise<Anbindungsze
   })
   return zeilen.map((z) => {
     const variable = String(z['schluessel_variable'])
+    const jwtVariable = z['jwt_variable'] == null ? null : String(z['jwt_variable'])
     return {
       id: String(z['id']),
       quelle: String(z['quelle']),
@@ -93,6 +108,10 @@ export async function anbindungenLaden(benutzerId: string): Promise<Anbindungsze
       schluesselVorhanden: variableErlaubt(variable) && (process.env[variable] ?? '') !== '',
       externerMandant: String(z['externer_mandant']),
       taktSekunden: Number(z['takt_sekunden']),
+      oberflaeche: z['oberflaeche'] == null ? null : String(z['oberflaeche']),
+      jwtVariable,
+      jwtVorhanden:
+        jwtVariable !== null && variableErlaubt(jwtVariable) && (process.env[jwtVariable] ?? '') !== '',
       aktiv: z['aktiv'] === true,
       zuletztGeprueft: z['zuletzt_geprueft'] == null ? null : new Date(String(z['zuletzt_geprueft'])),
       zuletztErfolg: z['zuletzt_erfolg'] == null ? null : new Date(String(z['zuletzt_erfolg'])),
@@ -161,6 +180,41 @@ export async function anbindungAnlegen(benutzerId: string, f: Eingaben): Promise
        values (dms.mein_mandant(), $1, $2, $3, $4, $5, $6, dms.mein_benutzer())`,
       [quelle, bezeichnung, adresse, variable, externerMandant, takt],
     )
+  })
+}
+
+/**
+ * Die Anmeldung über den Wirt einrichten oder abschalten.
+ *
+ * Zwei Felder, beide ohne Geheimnis: der Ursprung der Oberfläche, von dem
+ * Anmeldungen kommen dürfen, und der Name der Variablen mit dem
+ * JWT-Geheimnis (leer: Schlüssel aus dem JWKS des Projekts). Eine leere
+ * Oberfläche schaltet die Anmeldung über den Wirt ab; der Spiegel läuft
+ * weiter. Setzen darf das nur, wer Benutzer verwaltet -- der Trigger
+ * `anbindung_anmeldung_schutz` prüft es; hier wird nur der Satz übersetzt.
+ */
+export async function anbindungAnmeldungSetzen(benutzerId: string, f: Eingaben): Promise<void> {
+  const id = pflicht(f['id'], 'Die Anbindung')
+  let oberflaeche = text(f['oberflaeche'])
+  if (oberflaeche !== null) {
+    const grund = oberflaecheAbgelehnt(oberflaeche)
+    if (grund !== null) throw new NichtMoeglich(grund)
+    // Gespeichert wird der Ursprung, wie der Browser ihn im Origin-Kopf
+    // schickt: klein, ohne Standardport, ohne Schraegstrich.
+    oberflaeche = new URL(oberflaeche).origin
+  }
+  const jwtVariable = text(f['jwtVariable'])
+  if (jwtVariable !== null && !variableErlaubt(jwtVariable)) {
+    throw new NichtMoeglich(
+      'Der Name der Umgebungsvariablen beginnt mit DMS_ANBINDUNG_ und besteht aus Großbuchstaben, Ziffern und Unterstrich.',
+    )
+  }
+  await schreiben(benutzerId, async (c) => {
+    const { rowCount } = await c.query(
+      'update anbindung set oberflaeche = $2, jwt_variable = $3 where id = $1',
+      [id, oberflaeche, jwtVariable],
+    )
+    mussGewirktHaben(rowCount ?? 0)
   })
 }
 

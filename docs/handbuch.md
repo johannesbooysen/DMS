@@ -112,6 +112,21 @@ Sie greift nur, wenn **beide** Bedingungen erfüllt sind: die Variable ist
 gesetzt **und** `NODE_ENV` steht nicht auf `production`. Steht eine echte
 Anmeldung bereit, gewinnt immer diese — auch wenn die Variable gesetzt bleibt.
 
+**Anmeldung aus der Hausverwaltung.** Ist eine Anbindung mit Oberfläche
+eingerichtet (siehe *Anbindung an die Hausverwaltung*), kommen gespiegelte
+Benutzer mit dem Token ihres Hausverwaltungssystems herein, ohne zweite
+Anmeldung. Das läuft **neben** Entra. Ein Haus, dessen Benutzer alle aus der
+Hausverwaltung kommen, braucht gar keine App-Registrierung:
+
+```
+DMS_ANMELDUNG=wirt
+DMS_SITZUNGS_GEHEIMNIS=…
+```
+
+Dann zeigt die Anmeldeseite keinen Knopf, sondern den Hinweis, das DMS aus der
+Hausverwaltung zu öffnen. Das ist eine ausdrückliche Wahl, kein Rückfall: Ohne
+eine der drei Einstellungen startet die Anwendung weiterhin nicht.
+
 ---
 
 ## Tägliche Arbeit
@@ -636,10 +651,12 @@ nächsten Prüflauf, und die Ampel färbt sich zurück.
 
 ## Anmelden und abmelden
 
-Die Anmeldung läuft über das Geschäftskonto bei Microsoft. **Das DMS kennt
-kein eigenes Passwort** — es gibt nichts zurückzusetzen und nichts zu
-verwalten. Wer im Unternehmen gesperrt wird, ist damit auch im DMS gesperrt,
-ohne dass jemand daran denken muss.
+Die Anmeldung läuft über das Geschäftskonto bei Microsoft — oder, bei einem
+angebundenen Hausverwaltungssystem, über die dortige Anmeldung: Wer in Remas
+angemeldet ist, öffnet das DMS von dort aus. **Das DMS kennt kein eigenes
+Passwort** — es gibt nichts zurückzusetzen und nichts zu verwalten. Wer im
+Unternehmen gesperrt wird, ist damit auch im DMS gesperrt, ohne dass jemand
+daran denken muss.
 
 *Abmelden* steht oben rechts auf jeder Seite. Es beendet die Sitzung
 tatsächlich, nicht nur im Browser: Der Eintrag in der Datenbank wird
@@ -2675,6 +2692,67 @@ die Liste sagt es.
 Ausgang (getragen, mit Befunden, abgebrochen) und Zählwerten je Tabelle. Das
 Protokoll lässt sich nicht ändern. Es enthält Zahlen und Fehlerklassen, keine
 Namen.
+
+#### Anmeldung über den Wirt
+
+Wer in der Hausverwaltung angemeldet ist und dort als Benutzer gespiegelt
+wurde, öffnet das DMS von dort aus — ohne zweites Passwort und ohne zweite
+Anmeldung. Dafür stehen an der Anbindung zwei Felder, beide ohne Geheimnis:
+
+* **Oberfläche des Wirts** — der Ursprung der Hausverwaltungs-Oberfläche
+  (`https://remas.example`, ohne Pfad). Nur Anmeldungen, die von dort kommen,
+  werden angenommen; ein leeres Feld schaltet den Weg ab, der Spiegel läuft
+  weiter.
+* **JWT-Geheimnis** — der *Name* einer Umgebungsvariablen
+  (`DMS_ANBINDUNG_…`) mit dem JWT-Geheimnis des Supabase-Projekts. Nur für
+  Projekte, die ihre Token noch symmetrisch signieren; sonst bleibt das Feld
+  leer, und die Schlüssel kommen vom Projekt selbst
+  (`<adresse>/auth/v1/.well-known/jwks.json`). Nutzen zwei Häuser dasselbe
+  Projekt, nennen beide dieselbe Variable — das Geheimnis gehört zum Projekt,
+  nicht zum Haus; die Datenbank lässt nichts anderes zu.
+
+Beide Felder setzt nur, wer **Benutzer verwalten** darf — nicht schon, wer
+Stammdaten pflegt und die Anbindung angelegt hat. Wer bestimmt, mit welchem
+Token man hereinkommt, bestimmt, wer hereinkommt.
+
+Die Hausverwaltung schickt den Browser mit einem **Formular** an
+`<DMS_BASIS_URL>/api/anmeldung/wirt`: Feld `token` trägt das
+Supabase-Zugriffstoken der angemeldeten Person, Feld `weiter` den Pfad im
+DMS, der sich öffnen soll (`/beleg/<id>`, `/belege?vorgang=task:<id>`;
+alles andere landet im Postfach). Ein Formular, kein Link — ein Token in der
+Adresszeile stünde in jedem Serverlog.
+
+```html
+<form method="post" action="https://dms.example/api/anmeldung/wirt" id="dms">
+  <input type="hidden" name="token">
+  <input type="hidden" name="weiter" value="/belege?vorgang=task:4711">
+</form>
+<script>
+  // Remas: Token der laufenden Supabase-Sitzung holen und abschicken
+  const { data: { session } } = await supabase.auth.getSession()
+  document.querySelector('#dms token').value = session.access_token
+  document.querySelector('#dms').submit()
+</script>
+```
+
+Das DMS prüft Aussteller und Herkunft (beides zusammen wählt die Anbindung),
+Signatur, Ablauf, Zielgruppe und Rolle des Tokens, sucht den gespiegelten
+Benutzer im Haus dieser Anbindung und legt dann **seine eigene Sitzung** an —
+dieselbe wie nach einer Anmeldung über Entra; eine schon laufende Sitzung im
+selben Browser endet dabei. Das Token des Wirts wird nicht aufbewahrt. Was
+scheitert, führt auf die Anmeldeseite mit einem Hinweis; im Anmeldeprotokoll
+steht die Fehlerklasse, nie ein Tokenteil. Ist das Projekt des Wirts gerade
+nicht erreichbar, heißt die Klasse `schluessel_nicht_erreichbar` — ein
+Betriebsproblem, kein Benutzerfehler.
+
+**Es wird kein Benutzer angelegt.** Wer in der Hausverwaltung angemeldet ist,
+aber im DMS nicht gespiegelt wurde (weil der Einrichter der Anbindung keine
+Benutzer verwalten darf, oder weil der Spiegel noch nicht gelaufen ist),
+sieht denselben Hinweis wie bei Entra: Der Zugang wird in der Verwaltung
+eingerichtet, nicht durch die Anmeldung. Gespiegelte Benutzer haben keine
+Rolle, bis das DMS ihnen eine gibt — angemeldet, aber ohne Rechte, sehen sie
+leere Postfächer. Wer im DMS gesperrt ist, bleibt es, auch mit gültigem
+Token.
 
 ### Vorlagen für die Ausgangspost
 

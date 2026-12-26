@@ -7,6 +7,7 @@
  */
 
 import { redirect } from 'next/navigation'
+import { ANBIETER_NUR_WIRT, anbietername } from '@/anmeldung'
 import { anmeldungBeginnenAktion } from '@/app/lib/anmelde-aktionen'
 import { sitzung } from '@/app/lib/sitzung'
 
@@ -27,6 +28,12 @@ const GRUENDE: Record<string, string> = {
   abgelaufen: 'Die Anmeldung hat zu lange gedauert. Bitte erneut versuchen.',
   abgelehnt: 'Die Anmeldung wurde abgebrochen oder abgelehnt.',
   abgemeldet: 'Sie sind abgemeldet.',
+  wirt:
+    'Die Anmeldung aus der Hausverwaltung war nicht gültig oder ist abgelaufen. ' +
+    'Melden Sie sich dort neu an und öffnen Sie das DMS noch einmal von dort.',
+  nur_wirt:
+    'Dieses DMS wird aus der Hausverwaltung heraus geöffnet. Melden Sie sich ' +
+    'dort an und wechseln Sie von dort ins DMS.',
 }
 
 export default async function Anmeldeseite({
@@ -41,6 +48,7 @@ export default async function Anmeldeseite({
   if (grund !== 'abgemeldet' && (await sitzung()) !== null) redirect('/postfach')
 
   const meldung = grund === undefined ? null : (GRUENDE[grund] ?? null)
+  const nurWirt = anbietername() === ANBIETER_NUR_WIRT
 
   return (
     <main
@@ -57,8 +65,14 @@ export default async function Anmeldeseite({
         <p
           role="alert"
           style={{
-            background: grund === 'abgemeldet' ? 'var(--farbe-gruen-hell)' : 'var(--farbe-rot-hell)',
-            color: grund === 'abgemeldet' ? 'var(--farbe-gruen)' : 'var(--farbe-rot-text)',
+            background:
+              grund === 'abgemeldet' || grund === 'nur_wirt'
+                ? 'var(--farbe-gruen-hell)'
+                : 'var(--farbe-rot-hell)',
+            color:
+              grund === 'abgemeldet' || grund === 'nur_wirt'
+                ? 'var(--farbe-gruen)'
+                : 'var(--farbe-rot-text)',
             padding: '0.75rem',
           }}
         >
@@ -66,6 +80,13 @@ export default async function Anmeldeseite({
         </p>
       )}
 
+      {nurWirt ? (
+        <p style={{ color: 'var(--farbe-text-leise)' }}>
+          Die Anmeldung läuft über die Hausverwaltung. Öffnen Sie das DMS von dort;
+          ein eigenes Passwort gibt es hier nicht.
+        </p>
+      ) : (
+      <>
       <p style={{ color: 'var(--farbe-text-leise)' }}>
         Die Anmeldung läuft über Ihr Geschäftskonto. Das DMS kennt kein eigenes
         Passwort.
@@ -88,6 +109,8 @@ export default async function Anmeldeseite({
           Anmelden
         </button>
       </form>
+      </>
+      )}
     </main>
   )
 }
