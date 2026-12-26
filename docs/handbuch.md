@@ -2628,6 +2628,54 @@ Quelle still, und die Liste sagt es.
 Einrichten darf, wer Abläufe konfigurieren darf. Eine Eingangsquelle
 bestimmt, welche Belege überhaupt entstehen — das ist keine Sachbearbeitung.
 
+### Anbindung an die Hausverwaltung
+
+Unter **Anbindung**: Objekte, Einheiten, Personen, Firmen, Benutzer und
+Vorgänge kommen aus dem Hausverwaltungssystem (Remas, später RealesOS) und
+werden hier **gespiegelt** — nur gelesen, nie zurückgeschrieben. Das DMS ist
+eine eigene Anwendung mit eigener Datenbank; die Hausverwaltung ist seine
+Datenquelle, nicht sein Wirt ([ADR 0012](adr/0012-anbindung-hausverwaltung.md)).
+
+**Ein Haus hat genau einen Wirt.** Eine zweite Anbindung lässt sich erst
+einrichten, wenn die bestehende abgeschaltet ist. Gelesen wird immer das
+Hausverwaltungssystem selbst, nicht das Buchhaltungssystem dahinter, aus dem
+es seine Daten bezieht — ein Objekt gibt es im DMS, sobald die Hausverwaltung
+es kennt, nicht früher.
+
+> **Die Maske hat kein Schlüsselfeld, und das ist Absicht.** Eingetragen wird
+> der *Name* einer Umgebungsvariablen; der Leseschlüssel liegt auf dem
+> Rechner, auf dem der Worker läuft. Neben dem Namen steht, ob die Variable
+> auf diesem Server gesetzt ist. Der Schlüssel soll nur lesen dürfen.
+> Der Name beginnt mit `DMS_ANBINDUNG_`, und die Adresse ist ein
+> Supabase-Projekt (`https://<projekt>.supabase.co`; selbst gehostete Wirte
+> stehen in `DMS_ANBINDUNG_HOSTS`). So kann eine Anbindung kein anderes
+> Geheimnis des Servers an eine fremde Adresse schicken.
+
+**Was der Spiegel tut und was nicht.** Ein Lauf alle 15 Minuten (einstellbar,
+„jetzt spiegeln" zieht den nächsten vor) prüft zuerst, ob die Quelle noch die
+erwartete Form hat — weicht sie ab, wird **nichts** geschrieben und der Grund
+steht an der Anbindung. Dann werden die Datensätze abgeglichen: neu angelegt,
+geändert, oder ein von Hand angelegtes Objekt mit derselben Nummer an den
+Wirt gebunden statt verdoppelt. **Gelöscht wird nie:** Was die Hausverwaltung
+nicht mehr liefert, wird inaktiv (Objekt, Firma, Benutzer) oder bekommt ein
+Ende (Mietzeit, Zuständigkeit). Ein gesperrter Kreditor bleibt gesperrt —
+das ist eine Entscheidung des Hauses, keine der Quelle. Liefert die Quelle für
+eine Tabelle **gar nichts**, obwohl der Spiegel Zeilen hat, bleibt der Bestand
+stehen und der Lauf sagt es als Befund — eher ist der Mandant im Wirt falsch
+als dass ein Haus alle Objekte verloren hätte.
+
+**Rechte.** Die Anbindung arbeitet unter dem, der sie eingerichtet hat; er
+braucht *Stammdaten pflegen*. Benutzer werden nur gespiegelt, wenn er auch
+*Benutzer verwalten* darf — sonst bleiben sie von Hand gepflegt, und jeder
+Lauf sagt das als Befund. Gespiegelte Benutzer haben **keine Rolle**; Rechte
+vergibt das DMS. Ist der Einrichter gesperrt, steht die Anbindung still, und
+die Liste sagt es.
+
+**Letzte Läufe.** Unter der Liste stehen die letzten zwanzig Läufe mit
+Ausgang (getragen, mit Befunden, abgebrochen) und Zählwerten je Tabelle. Das
+Protokoll lässt sich nicht ändern. Es enthält Zahlen und Fehlerklassen, keine
+Namen.
+
 ### Vorlagen für die Ausgangspost
 
 Unter **Stammdaten → Vorlagen**: Betreff und Text der Mails, die das Haus

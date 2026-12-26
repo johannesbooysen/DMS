@@ -242,6 +242,10 @@ export const OHNE_PERSONENBEZUG = {
   kontenrahmen: 'Stammdatum.',
   konto: 'Stammdatum: Sachkonten.',
   mandant: 'Das verwaltende Haus selbst.',
+  anbindung:
+    'Stammdatum: Verbindung des Hauses zu seinem Hausverwaltungssystem (Quelle, Adresse, Name der Schluesselvariablen, Mandant im Wirt). Der Einrichter ist ein Verweis auf benutzer.',
+  anbindung_lauf:
+    'Protokoll der Spiegellaeufe: Zeitpunkt, Ausgang, Zaehlwerte je Tabelle, Fehlerklasse. Keine Namen, keine Kennungen aus der Quelle.',
   objekt: 'Liegenschaft: Nummer, Bezeichnung, Anschrift des Objekts.',
   ordnungsgruppe: 'Stammdatum.',
   pflichtfeld: 'Stammdatum: welche Felder je Belegart erfasst sein muessen. Feldnamen, keine Personen.',

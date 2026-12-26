@@ -25,6 +25,7 @@ import {
   type StapelAuftrag,
 } from '../queue'
 import { eingangAbholen } from '../eingang'
+import { anbindungDurchgang } from '../anbindung'
 import { fehlerMelden } from '../fehlerkorb'
 import { texterkennung, texterkennungBeenden } from '../ocr'
 import { aufbereiten } from './aufbereitung'
@@ -87,6 +88,12 @@ const MELDETAKT_MS = 3_600_000
 const EINGANGSTAKT_MS = 60_000
 /** Eskalation: alle zehn Minuten -- die Spanne ist in Stunden, feiner braechte nichts. */
 const ESKALATIONSTAKT_MS = 600_000
+/*
+ * Anbindung an das Hausverwaltungssystem (ADR 0012): Der Takt steht an der
+ * Anbindung (Vorgabe 15 min), hier wird nur jede Minute nachgesehen, ob eine
+ * faellig ist -- derselbe Rhythmus wie die Eingangsquellen.
+ */
+const ANBINDUNGSTAKT_MS = 60_000
 
 /**
  * Zieht aus dem pg-boss-`output` eine lesbare Zeile.
@@ -222,6 +229,41 @@ async function start(): Promise<void> {
       }
     })
   }, EINGANGSTAKT_MS).unref()
+
+  /*
+   * Stammdaten aus dem Hausverwaltungssystem spiegeln (ADR 0012). Laeuft
+   * unter dem Einrichter der Anbindung; was schiefging, steht an der
+   * Anbindung und im Laufprotokoll, nie hier -- eine Meldung aus der Quelle
+   * kann eine Adresse oder Kennung tragen.
+   */
+  // Ein Durchgang nach dem anderen: Ein Spiegel ueber einige tausend
+  // Personen gegen eine entfernte Datenbank dauert laenger als den Takt, und
+  // ein zweiter Lauf daneben kollidierte am Spiegelindex -- der gelungene
+  // Lauf erschiene als Fehler.
+  let anbindungLaeuft = false
+  setInterval(() => {
+    if (anbindungLaeuft) return
+    anbindungLaeuft = true
+    void anbindungDurchgang()
+      .then(({ anbindungen, getragen, befunde, gescheitert }) => {
+        if (anbindungen > 0) {
+          console.log(
+            `[worker] Anbindung: ${anbindungen} faellig, ${getragen} getragen,`,
+            `${befunde} mit Befunden, ${gescheitert} gescheitert`,
+          )
+        }
+      })
+      .catch((fehler: unknown) => {
+        // Klasse, nicht Meldung -- eine Meldung aus der Quelle kann Daten tragen.
+        console.error(
+          '[worker] Anbindung: Durchgang gescheitert',
+          fehler instanceof Error ? fehler.constructor.name : typeof fehler,
+        )
+      })
+      .finally(() => {
+        anbindungLaeuft = false
+      })
+  }, ANBINDUNGSTAKT_MS).unref()
 
   /*
    * Der Postausgang laeuft als Schleife, nicht als Warteschlange.

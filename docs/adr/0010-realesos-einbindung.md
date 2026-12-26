@@ -2,6 +2,8 @@
 
 **Status:** angenommen, 06.10.2026 — Weg B, deutsche Bezeichner bleiben, Lieferanten aus `business_partners`
 
+> **Angepasst durch [ADR 0012](0012-anbindung-hausverwaltung.md) (26.12.2026):** Mit Remas als zweitem Wirt bleibt die DMS-Datenbank eigenständig. Schritte 1 und 2 bleiben, Schritt 3 entfällt in seiner harten Form (kein Fremdschlüssel von `mandant` auf `public.tenants`), Schritte 4 und 5 laufen über den Adapter.
+
 ## Kontext
 
 Am 06.10.2026 kam das Übergabepaket der Hauptanwendung **RealesOS**

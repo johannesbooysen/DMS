@@ -202,7 +202,7 @@ sie ohnehin findet:
 
 ## 2. Das Datenmodell
 
-86 Tabellen. Sie sind der Gegenstand der Aufbewahrung — was
+88 Tabellen. Sie sind der Gegenstand der Aufbewahrung — was
 hier nicht steht, wird auch nicht aufbewahrt.
 
 | Tabelle | Angelegt in |
@@ -293,6 +293,8 @@ hier nicht steht, wird auch nicht aufbewahrt.
 | `dms` | [`20261006150000_ablagen.sql`](../supabase/migrations/20261006150000_ablagen.sql) |
 | `dms` | [`20261006170000_schriftverkehr_verteilung.sql`](../supabase/migrations/20261006170000_schriftverkehr_verteilung.sql) |
 | `dms` | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
+| `dms` | [`20261226120000_anbindung.sql`](../supabase/migrations/20261226120000_anbindung.sql) |
+| `dms` | [`20261226120000_anbindung.sql`](../supabase/migrations/20261226120000_anbindung.sql) |
 
 ## 3. Unveränderlichkeit: die Trigger
 
@@ -339,6 +341,7 @@ eine Absichtserklärung — hier ist sie eine Sperre.
 | `rechnung_fakten_zahlungsziel_faelligkeit` | `dms` | after insert or update of zahlungsziel | [`20261009100000_ablage_ablauf_kundenrechnung.sql`](../supabase/migrations/20261009100000_ablage_ablauf_kundenrechnung.sql) |
 | `dauerakte_fakten_archiv_schutz` | `dms` | before insert or update or delete | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
 | `dauerakte_fakten_frist` | `dms` | after insert or update of gueltig_bis | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
+| `anbindung_lauf_unveraenderlich` | `dms` | before update or delete | [`20261226120000_anbindung.sql`](../supabase/migrations/20261226120000_anbindung.sql) |
 
 ## 4. Zugriffsschutz: die Policies
 
@@ -620,6 +623,51 @@ belegt.
 - in eine Ablage legen darf nur, wer dort bearbeiten darf
 - ein bearbeiten mit Belegartgeltung oeffnet den Wechsel nur fuer diese Belegart
 - ein fremder Mandant findet den Beleg nicht
+
+### [`tests/anbindung-remas.test.ts`](../tests/anbindung-remas.test.ts)
+
+- bildet ein Objekt mit Anschrift und Verwaltungsart ab
+- liest den Einheitstyp aus der Nutzung und nimmt Gewerbeflaeche, wenn keine Wohnflaeche da ist
+- leitet die Art der Person aus ihren Bezuegen ab: Eigentum schlaegt Miete schlaegt sonstiges
+- braucht fuer einen Bezug einen Beginn -- notfalls den Tag, an dem Remas ihn anlegte
+- laesst ein Profil ohne E-Mail oder ohne Konto aus und nimmt sonst user_id als Kennung
+- loest die Zustaendigkeit ueber profiles.id → user_id auf
+- macht aus Aufgabe, Projekt und Schaden Vorgaenge mit eindeutiger Kennung je Art
+- meldet fehlende Tabellen und Spalten als Abweichung, ohne Daten
+- filtert immer auf den Mandanten und liest seitenweise
+- nennt einen abgewiesenen Schluessel beim Namen, nicht die Adresse
+- liefert Benutzer, Zustaendigkeiten und Vorgaenge zusammenhaengend
+
+### [`tests/anbindung.test.ts`](../tests/anbindung.test.ts)
+
+- legt beim ersten Lauf an und aendert beim zweiten nichts
+- zieht eine Aenderung nach und setzt Verschwundenes inaktiv statt zu loeschen
+- bindet ein von Hand angelegtes Objekt mit derselben Nummer an den Wirt, statt es zu verdoppeln
+- ueberspringt, was auf einen unbekannten Bezug zeigt, und laeuft weiter
+- laesst den Bestand stehen, wenn die Quelle fuer eine Tabelle nichts liefert
+- beendet bei einem Zustaendigkeitswechsel die alte Zeile und legt eine neue an
+- laesst einen gesperrten Kreditor gesperrt, auch wenn der Wirt ihn aktiv nennt
+- schreibt nichts, wenn die Form der Quelle abweicht
+- lehnt einen Traeger ohne stammdaten_pflegen ab
+- spiegelt ohne benutzer_verwalten die Stammdaten, aber keine Benutzer -- mit Befund
+- haelt den Traeger aktiv, auch wenn der Wirt ihn inaktiv meldet -- mit Befund
+- gibt einem gespiegelten Benutzer keine Rolle
+- zeigt einem fremden Mandanten nichts vom Spiegel
+- zeigt einem fremden Mandanten weder Anbindung noch Laeufe
+- erlaubt je Mandant genau eine aktive Anbindung (E-1)
+- legt nur an, wer Stammdaten pflegt
+- nimmt nur Variablen mit Praefix DMS_ANBINDUNG_ und nur Supabase-Adressen -- kein Geheimnis an fremde Adressen
+- verraet fuer fremde Variablennamen nicht, ob sie gesetzt sind
+- sagt, ob die Umgebungsvariable gesetzt ist -- nie ihren Wert
+- spiegelt die faellige Anbindung und vermerkt den Lauf mit Zaehlwerten
+- vermerkt einen Abbruch mit Grund an der Anbindung und schreibt nichts
+- haelt an, wenn die Umgebungsvariable fehlt -- der Satz nennt den Namen, nie einen Wert
+- prueft die Grenze im Worker noch einmal -- eine an der Maske vorbei geaenderte Zeile liest nichts
+- liefert faellige Anbindungen nur ohne Benutzer -- eine Sitzung sieht keine fremden Adressen
+- laesst einen Stillstand nicht aus einem fremden Mandanten vermerken
+- schreibt Befunde eines getragenen Laufs in den Lauf, nicht rot an die Anbindung
+- ist append-only: ein Lauf laesst sich weder aendern noch loeschen
+- laesst einen Lauf nur fuer eine Anbindung des eigenen Mandanten vermerken
 
 ### [`tests/anmeldung.test.ts`](../tests/anmeldung.test.ts)
 

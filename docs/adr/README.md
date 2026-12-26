@@ -23,8 +23,9 @@ verweist auf den Nachfolger.
 | [0007](0007-betriebsumgebung.md) | Betriebsumgebung: ein Server, ein Image, zwei Prozesse | angenommen |
 | [0008](0008-stempel-verschieben.md) | Stempel verschieben: Herkunft bleibt das Ereignis, Lage wird frei | angenommen |
 | [0009](0009-stempel-platzieren.md) | Stempel platzieren, bevor er gilt: die Lage steht am Ereignis | angenommen |
-| [0010](0010-realesos-einbindung.md) | Einbindung in RealesOS: Gegenüberstellung der Vorschrift mit dem DMS, drei Wege | angenommen |
+| [0010](0010-realesos-einbindung.md) | Einbindung in RealesOS: Gegenüberstellung der Vorschrift mit dem DMS, drei Wege | angenommen, Schritte 3–5 angepasst durch 0012 |
 | [0011](0011-dauerakte.md) | Dauerakte als Belegart mit Ablegestufe, nicht als Merkmal und nicht als Modul | angenommen |
+| [0012](0012-anbindung-hausverwaltung.md) | Anbindung an Hausverwaltungssysteme (Remas, RealesOS): eigene Anwendung mit Adapter je System, kein Modul | angenommen |
 
 > Dieses Verzeichnis wird von `npm run docs:check` geprüft: Jedes ADR im
 > Ordner muss hier stehen.

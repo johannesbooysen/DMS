@@ -276,6 +276,8 @@ neue Tabelle mit Personenbezug unbemerkt landet.
 | Tabelle | Warum ohne |
 |---|---|
 | `ablage` | Stammdatum: Ablagen des Hauses (Name, Kurzcode, Belegarten). Keine Personen. |
+| `anbindung` | Stammdatum: Verbindung des Hauses zu seinem Hausverwaltungssystem (Quelle, Adresse, Name der Schluesselvariablen, Mandant im Wirt). Der Einrichter ist ein Verweis auf benutzer. |
+| `anbindung_lauf` | Protokoll der Spiegellaeufe: Zeitpunkt, Ausgang, Zaehlwerte je Tabelle, Fehlerklasse. Keine Namen, keine Kennungen aus der Quelle. |
 | `aufbewahrungsfrist` | Fristen je Belegart, keine Personen. |
 | `bauteil` | Technische Bauteile mit Gewaehrleistung; Lieferant ist ein Verweis. |
 | `belegmerkmal` | Stammdatum: Merkmalsnamen. |
@@ -310,7 +312,7 @@ neue Tabelle mit Personenbezug unbemerkt landet.
 
 ## Vollständigkeit
 
-Das Schema hat **87 Tabellen**. Jede ist genau einmal
+Das Schema hat **89 Tabellen**. Jede ist genau einmal
 eingeordnet — entweder in einer Tätigkeit oder in der Liste ohne
 Personenbezug. Geprüft beim Erzeugen gegen die `create table`-Anweisungen
 der Migrationen; fehlt eine, bricht `npm run verzeichnis` ab.

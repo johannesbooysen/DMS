@@ -8,9 +8,9 @@ vorhanden ist. Das *Warum* steht in [konzept.md](konzept.md) und den
 [Architekturentscheidungen](adr/), das *Wie bediene ich es* im
 [Handbuch](handbuch.md).
 
-Auf einen Blick: 86 Tabellen, 209 Policies,
-137 Module, 1158 Testfaelle in 74 Dateien,
-11 Architekturentscheidungen, 3 markierte offene Stellen.
+Auf einen Blick: 88 Tabellen, 213 Policies,
+144 Module, 1197 Testfaelle in 76 Dateien,
+12 Architekturentscheidungen, 3 markierte offene Stellen.
 
 ## Befehle
 
@@ -663,12 +663,26 @@ Tabellen: `dms`
 
 Policies: 1
 
+### `supabase/migrations/20261226120000_anbindung.sql`
+
+Anbindung an Hausverwaltungssysteme: eigene Anwendung mit Adapter je
+
+Tabellen: `dms`, `dms`
+
+Policies: 4
+
 ## Module
 
 | Datei | Aufgabe |
 |---|---|
 | [`src/ablage-s3.ts`](../src/ablage-s3.ts) | Ablage auf S3 — mit Object Lock im Compliance-Modus |
 | [`src/ablage.ts`](../src/ablage.ts) | Ablage der Originaldateien |
+| [`src/anbindung/index.ts`](../src/anbindung/index.ts) | Anbindung an Hausverwaltungssysteme: der Durchgang im Worker (ADR 0012) |
+| [`src/anbindung/quelle.ts`](../src/anbindung/quelle.ts) | Die Schnittstelle zum Hausverwaltungssystem (ADR 0012) |
+| [`src/anbindung/remas/quelle.ts`](../src/anbindung/remas/quelle.ts) | Remas als Stammdatenquelle — gelesen über die Supabase-Schnittstelle |
+| [`src/anbindung/remas/zuordnung.ts`](../src/anbindung/remas/zuordnung.ts) | Remas → DMS: die Zuordnung Feld für Feld, an **einer** Stelle (ADR 0012) |
+| [`src/anbindung/spiegel.ts`](../src/anbindung/spiegel.ts) | Der Spiegeldurchgang: eine Stammdatenquelle in die DMS-Tabellen schreiben |
+| [`src/anbindung/zugang.ts`](../src/anbindung/zugang.ts) | Was eine Anbindung als Ziel und als Schlüsselquelle nennen darf |
 | [`src/anmeldung/anbieter.ts`](../src/anmeldung/anbieter.ts) | Der Identitätsanbieter hinter einem Interface |
 | [`src/anmeldung/entra.ts`](../src/anmeldung/entra.ts) | Anmeldung über Microsoft Entra ID (OpenID Connect) |
 | [`src/anmeldung/entwicklung.ts`](../src/anmeldung/entwicklung.ts) | Anmeldung ohne Anbieter — ausschließlich für die Entwicklung |
@@ -776,6 +790,7 @@ Policies: 1
 | [`src/schriftverkehr/verteilung.ts`](../src/schriftverkehr/verteilung.ts) | Verteilung eines Schriftstuecks: Wer bekommt es, und ist es wichtig? |
 | [`src/sicherung/index.ts`](../src/sicherung/index.ts) | Sicherung und geprobter Restore (Konzept §24.7) |
 | [`src/stammdaten/ablagen.ts`](../src/stammdaten/ablagen.ts) | Ablagen -- wo ein Beleg liegt und wer ihn sieht (Migration 20261006150000) |
+| [`src/stammdaten/anbindung.ts`](../src/stammdaten/anbindung.ts) | Die Anbindung an das Hausverwaltungssystem pflegen (ADR 0012) |
 | [`src/stammdaten/index.ts`](../src/stammdaten/index.ts) | Stammdatenpflege |
 | [`src/stammdaten/kategorien.ts`](../src/stammdaten/kategorien.ts) | Kategorien und ihre Steuerung |
 | [`src/stammdaten/kreditor-vorschlag.ts`](../src/stammdaten/kreditor-vorschlag.ts) | Kreditorvorschlaege -- vom Rechnungssteller im Beleg zum Stammdatum |
@@ -812,6 +827,8 @@ Policies: 1
 | [`tests/ablage-ablauf.test.ts`](../tests/ablage-ablauf.test.ts) | 9 | Welcher Ablauf gilt, Ablagewechsel und Belegart, Kundenrechnung |
 | [`tests/ablage-s3.test.ts`](../tests/ablage-s3.test.ts) | 3 | Schreiben und Lesen, Object Lock, Wer sperren kann, Einrichtung |
 | [`tests/ablage.test.ts`](../tests/ablage.test.ts) | 21 | Ablage eines Belegs, Sichtbarkeit je Ablage, Ablagen pflegen, Beleg in eine andere Ablage legen |
+| [`tests/anbindung-remas.test.ts`](../tests/anbindung-remas.test.ts) | 11 | Zuordnung Remas → DMS, RemasQuelle ueber die Supabase-Schnittstelle |
+| [`tests/anbindung.test.ts`](../tests/anbindung.test.ts) | 28 | Spiegel: anlegen und idempotent, Spiegel: Form und Rechte, Mandantentrennung, Anbindung als Stammdatum, Durchgang und Laufprotokoll |
 | [`tests/anmeldung.test.ts`](../tests/anmeldung.test.ts) | 37 | Sitzung, Eine Sitzung verfaellt, Wer keine Sitzung bekommt, Identitaet und Benutzer, Der Zustand zwischen Hinweg und Rueckweg, Weiterleitungsziel, Anbieterwahl, Entwicklungsanbieter, Protokoll, Sichtbarkeit der Sitzungen |
 | [`tests/archiv.test.ts`](../tests/archiv.test.ts) | 35 | Aufbewahrungsfrist, Archivieren, Nach der Archivierung ist Schluss, Storno statt Korrektur, DSGVO gegen GoBD, Objektakte für den Verwalterwechsel |
 | [`tests/aufbereitung.test.ts`](../tests/aufbereitung.test.ts) | 15 | Seitentext, Textlayer-Erkennung, Vorrendern, Formaterkennung, Aufbereitung |
@@ -899,6 +916,7 @@ Policies: 1
 | [ADR 0009: Stempel platzieren, bevor er gilt](adr/0009-stempel-platzieren.md) | unbekannt |
 | [ADR 0010: Einbindung in RealesOS — Gegenüberstellung und Wegentscheidung](adr/0010-realesos-einbindung.md) | unbekannt |
 | [ADR 0011: Dauerakte als Belegart mit Ablegestufe, nicht als Merkmal und nicht als Modul](adr/0011-dauerakte.md) | unbekannt |
+| [ADR 0012: Anbindung an Hausverwaltungssysteme — eigene Anwendung mit Adapter, kein Modul](adr/0012-anbindung-hausverwaltung.md) | unbekannt |
 
 ## Im Quelltext markierte offene Stellen
 

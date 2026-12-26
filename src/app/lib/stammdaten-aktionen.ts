@@ -64,6 +64,8 @@ import {
   NichtMoeglich as PresetNichtMoeglich,
 } from '@/stammdaten/presets'
 import { alsBenutzer } from '@/db'
+import { anbindungAnlegen, anbindungUmschalten } from '@/stammdaten/anbindung'
+import { anbindungJetzt } from '@/anbindung'
 import { angemeldeterBenutzer } from '@/app/lib/sitzung'
 
 /** `FormData` in die einfache Abbildung, die die Fachschicht erwartet. */
@@ -169,6 +171,18 @@ export async function quelleAnlegenAktion(f: FormData): Promise<void> {
 }
 export async function quelleUmschaltenAktion(f: FormData): Promise<void> {
   await versuchen(f, quelleUmschalten)
+}
+
+// Anbindung an das Hausverwaltungssystem (ADR 0012)
+
+export async function anbindungAnlegenAktion(f: FormData): Promise<void> {
+  await versuchen(f, anbindungAnlegen)
+}
+export async function anbindungUmschaltenAktion(f: FormData): Promise<void> {
+  await versuchen(f, anbindungUmschalten)
+}
+export async function anbindungJetztAktion(f: FormData): Promise<void> {
+  await versuchen(f, (benutzerId, e) => anbindungJetzt(benutzerId, String(e['id'] ?? '')))
 }
 export async function vorlageSpeichernAktion(f: FormData): Promise<void> {
   await versuchen(f, vorlageSpeichern)
