@@ -69,3 +69,6 @@ bilder/
 
 # Sprachdaten der Texterkennung (tesseract.js laedt sie beim ersten Lauf)
 .tesseract/
+# Entwicklungsgrafik als PNG: auf Abruf erzeugt (npm run docs:entwicklung -- --png), das SVG ist versioniert
+docs/entwicklung.png
+docs/ablagestruktur.png

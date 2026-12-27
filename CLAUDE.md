@@ -63,7 +63,11 @@ Dokumentation:
 ```bash
 npm run docs:stand           # docs/stand.md aus dem Repository neu erzeugen
 npm run docs:check           # prüfen, ob die Dokumentation zum Code passt
+npm run docs:entwicklung     # docs/entwicklung.svg: Kennzahlen, Commits je Monat, Phasen -- aus Git abgeleitet; mit -- --png auch als PNG
+npm run docs:ablagen         # docs/ablagestruktur.svg: Ablagen, Belegarten, Ablaeufe und Sicht je Rolle -- aus der Datenbank; mit -- --png auch als PNG
 ```
+
+**Die Entwicklungsgrafik zieht der Commit-Hook selbst nach.** [scripts/entwicklung-erzeugen.mjs](scripts/entwicklung-erzeugen.mjs) leitet alles aus Git und dem Repository ab, nur die Namen der Phasen stehen von Hand im Skript (`PHASEN`, mit Beginn; alles Neue zählt zur letzten, eine neue Phase wird dort eingetragen). Der Hook erzeugt die SVG vor jedem Commit und stellt sie mit hinein — sie zeigt damit den Stand des **vorigen** Commits, den laufenden kann sie nicht kennen. Deshalb steht sie **nicht** in der strengen Aktualitätsprüfung von `docs:check` (die schlüge bei jedem Commit an) und trägt als Stand das Datum des letzten Commits. Policies werden nicht gezählt: Ein Teil entsteht in `do`-Blöcken dynamisch, aus dem Text wäre die Zahl falsch. Das PNG ist nicht versioniert.
 
 Verfahrensdokumentation (GoBD, Konzept §24.4) — der Text wird aus dem Repository abgeleitet, die Freigabe ist eine eigene Handlung:
 
@@ -198,6 +202,8 @@ Vier Dokumente mit getrennten Aufgaben. Wer eines ändert, prüft, ob es ins and
 |---|---|---|
 | [docs/konzept.md](docs/konzept.md) | beide | von Hand, selten. Verbindliche Referenz, beschreibt den **Soll**zustand. Abweichungen der Umsetzung gehören in ein ADR, nicht ins Konzept. |
 | [docs/stand.md](docs/stand.md) | Agenten | **erzeugt** aus dem Repository. Nie von Hand bearbeiten. |
+| [docs/entwicklung.svg](docs/entwicklung.svg) | Menschen | **erzeugt** aus Git, vom Commit-Hook nachgezogen. Phasennamen im Skript. |
+| [docs/ablagestruktur.svg](docs/ablagestruktur.svg) | Menschen | **erzeugt** aus der Datenbank (Stammdaten, nur Zählwerte). Neu erzeugen, wenn Ablagen oder Abläufe sich ändern; nicht im Hook, weil es eine Datenbank braucht. |
 | [docs/handbuch.md](docs/handbuch.md) | Menschen | von Hand. Einrichtung, Begriffe, häufige Fragen. |
 | [docs/adr/](docs/adr/) | beide | von Hand, je Entscheidung eine Datei; Verzeichnis in `docs/adr/README.md`. |
 

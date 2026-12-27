@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="892" viewBox="0 0 800 892" role="img" aria-labelledby="titel beschreibung">
+<title id="titel">Entwicklung des DMS, Stand 27.12.2026</title>
+<desc id="beschreibung">167 Commits seit 26.08.2026, 79 Migrationen, 5 Phasen.</desc>
+<style>
+  text { font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #1A1A1A; }
+  .h1 { font-size: 20px; font-weight: 500; }
+  .th { font-size: 14px; font-weight: 500; }
+  .ts { font-size: 12px; fill: #5E5E5E; }
+  .tm { font-size: 11px; fill: #878787; }
+  .wert { font-size: 22px; font-weight: 500; }
+</style>
+<rect width="800" height="892" fill="#FFFFFF"/>
+<line x1="48" y1="420" x2="48" y2="824" stroke="#C2C2C2" stroke-width="1"/>
+<text x="40" y="58" class="h1">Entwicklung des DMS</text>
+<text x="760" y="58" class="ts" text-anchor="end">Stand 27.12.2026 · aus dem Repository erzeugt</text>
+<rect x="40" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
+<text x="52" y="106" class="ts">Commits</text>
+<text x="52" y="134" class="wert">167</text>
+<text x="52" y="152" class="tm">seit 26.08.2026</text>
+<rect x="186.4" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
+<text x="198.4" y="106" class="ts">Migrationen</text>
+<text x="198.4" y="134" class="wert">79</text>
+<text x="198.4" y="152" class="tm">89 Tabellen</text>
+<rect x="332.8" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
+<text x="344.8" y="106" class="ts">Quelltext</text>
+<text x="344.8" y="134" class="wert">40.647</text>
+<text x="344.8" y="152" class="tm">Zeilen in 208 Dateien</text>
+<rect x="479.20000000000005" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
+<text x="491.20000000000005" y="106" class="ts">Tests</text>
+<text x="491.20000000000005" y="134" class="wert">105</text>
+<text x="491.20000000000005" y="152" class="tm">78 Regel, 27 Browser</text>
+<rect x="625.6" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
+<text x="637.6" y="106" class="ts">Entscheidungen</text>
+<text x="637.6" y="134" class="wert">12</text>
+<text x="637.6" y="152" class="tm">ADRs unter docs/adr</text>
+<text x="40" y="196" class="ts">Commits je Monat</text>
+<line x1="76" y1="348" x2="760" y2="348" stroke="#C2C2C2" stroke-width="1"/>
+<text x="68" y="352" class="tm" text-anchor="end">0</text>
+<line x1="76" y1="301.3333333333333" x2="760" y2="301.3333333333333" stroke="#E7E7E7" stroke-width="1"/>
+<text x="68" y="305.3333333333333" class="tm" text-anchor="end">50</text>
+<line x1="76" y1="254.66666666666669" x2="760" y2="254.66666666666669" stroke="#E7E7E7" stroke-width="1"/>
+<text x="68" y="258.6666666666667" class="tm" text-anchor="end">100</text>
+<line x1="76" y1="208" x2="760" y2="208" stroke="#E7E7E7" stroke-width="1"/>
+<text x="68" y="212" class="tm" text-anchor="end">150</text>
+<path d="M126.4 348 V319.3333333333333 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
+<text x="144.4" y="309.3333333333333" class="ts" text-anchor="middle">35</text>
+<text x="144.4" y="364" class="tm" text-anchor="middle">Aug 26</text>
+<path d="M263.20000000000005 348 V247.46666666666667 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
+<text x="281.20000000000005" y="237.46666666666667" class="ts" text-anchor="middle">112</text>
+<text x="281.20000000000005" y="364" class="tm" text-anchor="middle">Sep 26</text>
+<path d="M400 348 V344.53333333333336 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
+<text x="418" y="334.53333333333336" class="ts" text-anchor="middle">8</text>
+<text x="418" y="364" class="tm" text-anchor="middle">Okt 26</text>
+<path d="M536.8000000000001 348 V349.2 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
+<text x="554.8000000000001" y="339.2" class="ts" text-anchor="middle">3</text>
+<text x="554.8000000000001" y="364" class="tm" text-anchor="middle">Nov 26</text>
+<path d="M673.6 348 V343.6 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
+<text x="691.6" y="333.6" class="ts" text-anchor="middle">9</text>
+<text x="691.6" y="364" class="tm" text-anchor="middle">Dez 26</text>
+<text x="40" y="396" class="ts">Phasen</text>
+<circle cx="48" cy="420" r="5" fill="#534AB7"/>
+<text x="70" y="418" class="tm">26. Aug bis 31. Aug 2026 · 35 Commits</text>
+<text x="70" y="438" class="th">Fundament und Kern</text>
+<text x="70" y="456" class="ts">Schema mit RLS, Eingang, Workflow als Blockbaum, Rollen, Viewer, Postfächer, Erkennung, Kontierung,</text>
+<text x="70" y="472" class="ts">Zahlung, Archiv, Einsicht</text>
+<circle cx="48" cy="506" r="5" fill="#534AB7"/>
+<text x="70" y="504" class="tm">1. Sep bis 9. Sep 2026 · 40 Commits</text>
+<text x="70" y="524" class="th">Revisionssicherheit und Betrieb</text>
+<text x="70" y="542" class="ts">Layer, Export, Objektsperre, Verfahrensdokumentation, Sicherung mit Probe, Löschen, Notfallzugriff,</text>
+<text x="70" y="558" class="ts">Presets, Docker, CI, erste Browsertests</text>
+<circle cx="48" cy="592" r="5" fill="#0F6E56"/>
+<text x="70" y="590" class="tm">10. Sep bis 28. Sep 2026 · 72 Commits</text>
+<text x="70" y="610" class="th">Oberfläche und Bedienbarkeit</text>
+<text x="70" y="628" class="ts">Arbeitsplatz, Belegansicht, Stempel platzieren und verschieben, Suche mit Rang, Belegweg, Stilsystem,</text>
+<text x="70" y="644" class="ts">Dunkelmodus, Systemaktionen, Eskalation</text>
+<circle cx="48" cy="678" r="5" fill="#993C1D"/>
+<text x="70" y="676" class="tm">6. Okt bis 9. Okt 2026 · 8 Commits</text>
+<text x="70" y="696" class="th">Ablagen und RealesOS</text>
+<text x="70" y="714" class="ts">Leichte Datenbank, Schema dms, mehrere Ablagen mit Rechten und eigenem Ablauf, Schriftverkehr-Verteilung,</text>
+<text x="70" y="730" class="ts">Kundenrechnung</text>
+<circle cx="48" cy="764" r="5" fill="#993C1D"/>
+<text x="70" y="762" class="tm">15. Nov bis 27. Dez 2026 · 12 Commits</text>
+<text x="70" y="782" class="th">Dauerakte, Anbindung, Bereiche</text>
+<text x="70" y="800" class="ts">Dauerakte als Belegart, Marktabgleich, Funktionsbeurteilung, Adapter für Remas und RealesOS, Anmeldung</text>
+<text x="70" y="816" class="ts">über das Token des Wirts, Leckwege und Engine</text>
+<rect x="40" y="842" width="10" height="10" rx="2" fill="#534AB7"/>
+<text x="56" y="851" class="tm">Kern und Nachweis</text>
+<rect x="188.8" y="842" width="10" height="10" rx="2" fill="#0F6E56"/>
+<text x="204.8" y="851" class="tm">Oberfläche</text>
+<rect x="292.8" y="842" width="10" height="10" rx="2" fill="#993C1D"/>
+<text x="308.8" y="851" class="tm">Fachliche Breite und Anbindung</text>
+</svg>

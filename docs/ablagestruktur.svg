@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="886" viewBox="0 0 800 886" role="img" aria-labelledby="titel beschreibung">
+<title id="titel">Ablagestruktur des DMS</title>
+<desc id="beschreibung">Hausverwaltung Nord (Testdaten): Lieferantenrechnungen, Kundenrechnungen, Schriftverkehr, Dauerakten; Hausverwaltung Sued (Testdaten): Lieferantenrechnungen, Kundenrechnungen, Schriftverkehr, Dauerakten.</desc>
+<style>
+  text { font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #1A1A1A; }
+  .h1 { font-size: 20px; font-weight: 500; }
+  .th { font-size: 14px; font-weight: 500; }
+  .ts { font-size: 12px; fill: #5E5E5E; }
+  .tm { font-size: 11px; fill: #878787; }
+</style>
+<rect width="800" height="886" fill="#FFFFFF"/>
+<rect x="40" y="434" width="720" height="324" rx="16" fill="#F7F7F5" stroke="#B3B3B3" stroke-width="0.5"/>
+<rect x="40" y="86" width="720" height="324" rx="16" fill="#F7F7F5" stroke="#B3B3B3" stroke-width="0.5"/>
+<text x="40" y="58" class="h1">Ablagestruktur</text>
+<text x="760" y="58" class="ts" text-anchor="end">aus der Datenbank erzeugt · Zaehlwerte, keine Belegdaten</text>
+<rect x="60" y="144" width="334" height="96" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="72" y="166" class="th" fill="#04342C">Lieferantenrechnungen · Standard</text>
+<text x="72" y="186" class="ts" fill="#0F6E56">Rechnung, Gutschrift, Mahnung</text>
+<text x="72" y="204" class="tm" fill="#0F6E56">Rechnung: 5 Stufen bis Zahlungsuebergabe ·</text>
+<text x="72" y="218" class="tm" fill="#0F6E56">Gutschrift: 2 Stufen bis Erledigt · Mahnung: 2 …</text>
+<text x="382" y="232" class="tm" fill="#0F6E56" text-anchor="end">14 Belege</text>
+<rect x="406" y="144" width="334" height="96" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="418" y="166" class="th" fill="#04342C">Kundenrechnungen</text>
+<text x="418" y="186" class="ts" fill="#0F6E56">Kundenrechnung</text>
+<text x="418" y="204" class="tm" fill="#0F6E56">Kundenrechnung: 4 Stufen bis Zahlungseingang</text>
+<text x="728" y="232" class="tm" fill="#0F6E56" text-anchor="end">0 Belege</text>
+<rect x="60" y="252" width="334" height="96" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="72" y="274" class="th" fill="#04342C">Schriftverkehr</text>
+<text x="72" y="294" class="ts" fill="#0F6E56">Schriftverkehr, Sonstiges</text>
+<text x="72" y="312" class="tm" fill="#0F6E56">Schriftverkehr: 2 Stufen bis Erledigt ·</text>
+<text x="72" y="326" class="tm" fill="#0F6E56">Sonstiges: kein Ablauf</text>
+<text x="382" y="340" class="tm" fill="#0F6E56" text-anchor="end">1 Beleg</text>
+<rect x="406" y="252" width="334" height="96" rx="12" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+<text x="418" y="274" class="th" fill="#4A1B0C">Dauerakten</text>
+<text x="418" y="294" class="ts" fill="#993C1D">Dauerakte</text>
+<text x="418" y="312" class="tm" fill="#993C1D">Dauerakte: 1 Stufe bis Ablegen</text>
+<text x="728" y="340" class="tm" fill="#993C1D" text-anchor="end">0 Belege</text>
+<text x="60" y="372" class="ts">Sicht je Rolle (ansehen): Administration → alle · Buchhaltung → alle · Geschaeftsleitung → alle · Objektbearbeitung → alle</text>
+<text x="60" y="390" class="ts">Eigene Ablaeufe je Ablage: keine, alle Belegarten laufen im Hausstandard</text>
+<text x="60" y="112" class="th">Hausverwaltung Nord (Testdaten)</text>
+<text x="60" y="130" class="ts">4 Ablagen · wer einen Beleg sieht, entscheiden Objekt und Ablage gemeinsam</text>
+<rect x="60" y="492" width="334" height="96" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="72" y="514" class="th" fill="#04342C">Lieferantenrechnungen · Standard</text>
+<text x="72" y="534" class="ts" fill="#0F6E56">Rechnung, Gutschrift, Mahnung</text>
+<text x="72" y="552" class="tm" fill="#0F6E56">Rechnung: kein Ablauf · Gutschrift: kein</text>
+<text x="72" y="566" class="tm" fill="#0F6E56">Ablauf · Mahnung: kein Ablauf</text>
+<text x="382" y="580" class="tm" fill="#0F6E56" text-anchor="end">1 Beleg</text>
+<rect x="406" y="492" width="334" height="96" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="418" y="514" class="th" fill="#04342C">Kundenrechnungen</text>
+<text x="418" y="534" class="ts" fill="#0F6E56">Kundenrechnung</text>
+<text x="418" y="552" class="tm" fill="#0F6E56">Kundenrechnung: 4 Stufen bis Zahlungseingang</text>
+<text x="728" y="580" class="tm" fill="#0F6E56" text-anchor="end">0 Belege</text>
+<rect x="60" y="600" width="334" height="96" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="72" y="622" class="th" fill="#04342C">Schriftverkehr</text>
+<text x="72" y="642" class="ts" fill="#0F6E56">Schriftverkehr, Sonstiges</text>
+<text x="72" y="660" class="tm" fill="#0F6E56">Schriftverkehr: kein Ablauf · Sonstiges: kein</text>
+<text x="72" y="674" class="tm" fill="#0F6E56">Ablauf</text>
+<text x="382" y="688" class="tm" fill="#0F6E56" text-anchor="end">0 Belege</text>
+<rect x="406" y="600" width="334" height="96" rx="12" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+<text x="418" y="622" class="th" fill="#4A1B0C">Dauerakten</text>
+<text x="418" y="642" class="ts" fill="#993C1D">Dauerakte</text>
+<text x="418" y="660" class="tm" fill="#993C1D">Dauerakte: 1 Stufe bis Ablegen</text>
+<text x="728" y="688" class="tm" fill="#993C1D" text-anchor="end">0 Belege</text>
+<text x="60" y="720" class="ts">Sicht je Rolle (ansehen): keine Rollen angelegt</text>
+<text x="60" y="738" class="ts">Eigene Ablaeufe je Ablage: keine, alle Belegarten laufen im Hausstandard</text>
+<text x="60" y="460" class="th">Hausverwaltung Sued (Testdaten)</text>
+<text x="60" y="478" class="ts">4 Ablagen · wer einen Beleg sieht, entscheiden Objekt und Ablage gemeinsam</text>
+<rect x="40" y="782" width="10" height="10" rx="2" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="56" y="791" class="tm">Belege laufen durch Pruefstufen</text>
+<rect x="270" y="782" width="10" height="10" rx="2" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+<text x="286" y="791" class="tm">Akte wird abgelegt und ist fest</text>
+<text x="40" y="812" class="ts">Ein Beleg hat genau eine Ablage: aus der Belegart beim Eingang (Trigger dms.ablage_fuer) oder von Hand gewaehlt.</text>
+<text x="40" y="829" class="ts">Rechte je Ablage sind Zeilen in rolle_recht (ansehen, bearbeiten); ohne ansehen-Zeile sieht eine Rolle alle Ablagen.</text>
+<text x="40" y="846" class="ts">Der Ablauf haengt an Ablage und Belegart, Ablage vor Kategorie; Nebentabellen fragen den Beleg (Migration 20261227100000).</text>
+</svg>

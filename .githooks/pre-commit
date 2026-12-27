@@ -1,5 +1,6 @@
 #!/bin/sh
-# Prueft vor jedem Commit, ob die Dokumentation zum Repository passt.
+# Prueft vor jedem Commit, ob die Dokumentation zum Repository passt, und
+# zieht die Entwicklungsgrafik nach.
 #
 # Aktivieren mit:  git config core.hooksPath .githooks
 # Einmal umgehen:  git commit --no-verify
@@ -14,3 +15,13 @@ node scripts/doku-pruefen.mjs || {
   echo "pre-commit: Commit gestoppt. Dokumentation nachziehen oder mit --no-verify umgehen."
   exit 1
 }
+
+# Die Grafik docs/entwicklung.svg wird aus Git abgeleitet und kommt mit in
+# den Commit -- sie zeigt damit den Stand des vorigen Commits, den laufenden
+# kann sie nicht kennen. Deshalb hier und nicht in doku-pruefen: Eine strenge
+# Aktualitaetspruefung schluege bei jedem Commit an.
+if node scripts/entwicklung-erzeugen.mjs >/dev/null 2>&1; then
+  git add docs/entwicklung.svg
+else
+  echo "pre-commit: Entwicklungsgrafik konnte nicht erzeugt werden, Commit laeuft trotzdem."
+fi

@@ -28,6 +28,8 @@ Auf einen Blick: 88 Tabellen, 224 Policies,
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run docs:stand` | `node scripts/stand-erzeugen.mjs` |
 | `npm run docs:check` | `node scripts/doku-pruefen.mjs` |
+| `npm run docs:entwicklung` | `node scripts/entwicklung-erzeugen.mjs` |
+| `npm run docs:ablagen` | `node scripts/ablagestruktur-erzeugen.mjs` |
 | `npm run verfahrensdoku` | `node scripts/verfahrensdoku-erzeugen.mjs` |
 | `npm run verfahrensdoku:freigeben` | `tsx scripts/verfahrensdoku-freigeben.ts` |
 | `npm run db:start` | `supabase start` |
