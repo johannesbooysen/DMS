@@ -279,7 +279,7 @@ export default async function Belegansicht({
             Warum ist dieser Beleg hier? Vier Saetze mit Grund -- die Auskunft,
             fuer die man im abzuloesenden System alle Magneten gleichzeitig
             lesen muss. Objekt und Kategorie stehen mit dem Grund, der im
-            Moment der Zuordnung aufgeschrieben wurde; Ablauf und Bearbeiter
+            Moment der Zuordnung aufgeschrieben wurde; Workflow und Bearbeiter
             mit dem, der heute gilt.
           */}
           {erklaerung !== null && (
@@ -293,7 +293,7 @@ export default async function Belegansicht({
                     ['Kategorie', erklaerung.kategorie],
                     ...(erklaerung.empfaenger === null ? [] : ([['Empfänger', erklaerung.empfaenger]] as const)),
                     ...(erklaerung.wichtig === null ? [] : ([['Wichtig', erklaerung.wichtig]] as const)),
-                    ['Ablauf', erklaerung.ablauf],
+                    ['Workflow', erklaerung.ablauf],
                     ['Stufe', erklaerung.stufe],
                   ] as const
                 ).map(([name, zeile]) => (

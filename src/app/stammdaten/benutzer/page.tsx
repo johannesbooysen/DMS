@@ -60,7 +60,7 @@ const RECHT: Record<string, string> = {
   stempeln: 'stempeln',
   exportieren: 'exportieren',
   freigeben_einsicht: 'Einsicht gewähren',
-  prozess_konfigurieren: 'Abläufe ändern',
+  prozess_konfigurieren: 'Workflows ändern',
   delegieren: 'delegieren',
   stammdaten_pflegen: 'Stammdaten pflegen',
   benutzer_verwalten: 'Benutzer verwalten',
@@ -269,7 +269,7 @@ export default async function BenutzerUndRollen({
         </table>
         <p className="leise winzig">
           Rot markiert sind die beiden weitreichenden Rechte: Wer Benutzer verwalten darf, kann
-          sich jedes andere geben; wer Abläufe ändern darf, bestimmt, wer freigeben muss. Eine
+          sich jedes andere geben; wer Workflows ändern darf, bestimmt, wer freigeben muss. Eine
           Rolle mit null Trägern ist kein Fehler, aber ein Recht, das niemand mehr hat, fällt
           sonst erst auf, wenn es gebraucht wird.
         </p>

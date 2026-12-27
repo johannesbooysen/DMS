@@ -172,9 +172,9 @@ export async function ablageWechselnAktion(formular: FormData): Promise<void> {
   }
   revalidatePath(ziel)
   const hinweis: Record<string, string> = {
-    gewechselt: `In „${ergebnis.nach}“ gelegt — der Beleg läuft jetzt im Ablauf dieser Ablage.`,
-    unveraendert: `In „${ergebnis.nach}“ gelegt — derselbe Ablauf gilt dort weiter.`,
-    entschieden: `In „${ergebnis.nach}“ gelegt — der begonnene Ablauf bleibt, weil der Beleg schon Stempel trägt.`,
+    gewechselt: `In „${ergebnis.nach}“ gelegt — der Beleg läuft jetzt im Workflow dieser Ablage.`,
+    unveraendert: `In „${ergebnis.nach}“ gelegt — derselbe Workflow gilt dort weiter.`,
+    entschieden: `In „${ergebnis.nach}“ gelegt — der begonnene Workflow bleibt, weil der Beleg schon Stempel trägt.`,
     kein_lauf: `In „${ergebnis.nach}“ gelegt.`,
   }
   redirect(`${ziel}?hinweis=${encodeURIComponent(hinweis[ergebnis.ablauf] ?? '')}`)

@@ -830,6 +830,23 @@ belegt.
 - zeigt einem fremden Mandanten keine Durchlaufzeit
 - zeigt einem fremden Mandanten keinen offenen Beleg
 
+### [`tests/baumlayout.test.ts`](../tests/baumlayout.test.ts)
+
+- ein leeres Gleichzeitig reisst die Kette nicht -- der Weg fuehrt hindurch
+- ein leerer Baum ergibt eine leere Grafik ohne Fehler
+- die Teile eines Nacheinander stehen in ihrer Reihenfolge von oben nach unten
+- die Breite eines Nacheinander ist die seines breitesten Teils
+- die Zweige eines Gleichzeitig stehen in ihrer Reihenfolge von links nach rechts
+- die Breite eines Gleichzeitig ist die Summe seiner Zweige plus Abstaende
+- eine Gabel steht waagerecht mittig ueber ihren Zweigen
+- keine zwei Kaesten ueberlappen sich
+- ein Wenn/Sonst beschriftet seine Zweige mit ja und sonst und zeigt die Bedingung
+- die viewBox umschliesst alle Kaesten und Linien
+- ein langer Name wird mit Ellipse gekuerzt, der volle Text steht im Titel
+- mehr als vier Stempel werden zu vier Zeilen und einem "+n weitere"
+- der Workflow Schriftverkehr mit GL-Zweig passt in 1280 Pixel Breite
+- eine Bedingung wird in Worten beschrieben
+
 ### [`tests/belegart.test.ts`](../tests/belegart.test.ts)
 
 - erkennt eine Rechnung an Rechnungsnummer und Rechnungsdatum

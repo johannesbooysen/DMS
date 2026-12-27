@@ -109,7 +109,7 @@ export default async function Stempeldesigner({
         <strong>Gilt für die nächsten Stempel.</strong> Ein gesetzter Stempel ändert sich
         nicht — sein Text entstand beim Stempeln und bleibt, wie er war. Wohin der Beleg
         nach einem Stempel geht, steht nicht hier, sondern im{' '}
-        <Link href="/konfiguration">Ablauf</Link>.
+        <Link href="/konfiguration">Workflow</Link>.
       </p>
 
       {darf && (
@@ -275,7 +275,7 @@ export default async function Stempeldesigner({
         <section style={{ marginTop: '2rem' }}>
           <h2>Neuer Stempeltyp</h2>
           <p style={{ color: 'var(--farbe-text-leise)', fontSize: '0.85rem', margin: '0 0 0.5rem', maxWidth: '46rem' }}>
-            Ein neuer Typ steht zunächst an keiner Stufe — eingehängt wird er im Ablauf, und
+            Ein neuer Typ steht zunächst an keiner Stufe — eingehängt wird er im Workflow, und
             wer ihn setzen darf, unter <Link href="/stammdaten/benutzer">Benutzer und Rollen</Link>.
           </p>
           <Anlegen aktion={stempeltypAnlegenAktion} zurueck={HIER}>

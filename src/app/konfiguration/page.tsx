@@ -82,7 +82,7 @@ export default async function Konfiguration({
   const abgeloest = fassungen.filter((f) => f.status === 'abgeloest')
 
   return (
-    <Seitenrahmen titel="Abläufe">
+    <Seitenrahmen titel="Workflows">
       {fehler !== undefined && (
         <p role="alert" className="meldung-fehler">
           {fehler}

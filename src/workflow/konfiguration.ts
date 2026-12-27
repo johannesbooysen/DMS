@@ -41,7 +41,7 @@ export async function rechtPruefen(c: PoolClient): Promise<void> {
     `select dms.darf('prozess_konfigurieren') as darf`,
   )
   if (rows[0]?.darf !== true) {
-    throw new NichtErlaubt('Kein Recht, Abläufe zu konfigurieren')
+    throw new NichtErlaubt('Kein Recht, Workflows zu konfigurieren')
   }
 }
 
@@ -495,7 +495,7 @@ export async function entwurfAktivieren(
     )
     if (befunde.length > 0) {
       throw new NichtMoeglich(
-        `Der Ablauf ist nicht gültig: ${befunde.map((b) => b.befund).join(' ')}`,
+        `Der Workflow ist nicht gültig: ${befunde.map((b) => b.befund).join(' ')}`,
       )
     }
 

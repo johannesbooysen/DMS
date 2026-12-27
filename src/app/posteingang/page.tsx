@@ -28,7 +28,7 @@ import { vorschlaegeLaden } from '@/stammdaten/kreditor-vorschlag'
 /** Wo ein frisch aufgenommener Beleg gerade steht -- in Worten. */
 const STAND: Record<string, string> = {
   in_aufbereitung: 'wird aufbereitet',
-  laufend: 'im Ablauf',
+  laufend: 'im Workflow',
   wartend: 'wartet',
   abgeschlossen: 'abgeschlossen',
   archiviert: 'archiviert',
@@ -122,7 +122,7 @@ export default async function Posteingang({
       </form>
 
       <p className="leise klein">
-        Ein einzelner Beleg geht sofort in den Ablauf. Ein Stapelscan wird erst getrennt und
+        Ein einzelner Beleg geht sofort in den Workflow. Ein Stapelscan wird erst getrennt und
         geprüft — bis zur Übernahme entsteht kein Dokument. Mehrere Dateien auf einmal: jede wird
         ein eigener Beleg (oder ein eigener Stapel).
       </p>
@@ -135,8 +135,8 @@ export default async function Posteingang({
           <>
             {' '}
             {weitergegeben.length === 1
-              ? 'Ein Beleg ist im Ablauf und liegt bei seinem Bearbeiter'
-              : `${weitergegeben.length} Belege sind im Ablauf und liegen bei ihren Bearbeitern`}
+              ? 'Ein Beleg ist im Workflow und liegt bei seinem Bearbeiter'
+              : `${weitergegeben.length} Belege sind im Workflow und liegen bei ihren Bearbeitern`}
             :{' '}
             {weitergegeben.map((z, i) => (
               <span key={z.id}>

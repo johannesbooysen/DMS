@@ -14,7 +14,7 @@ import { anmelden, BENUTZER, navigiere } from './anmeldung'
 
 test('Eva legt einen Entwurf an und ergänzt eine Systemaktion -- die Simulation kennt sie', async ({ page }) => {
   await anmelden(page, BENUTZER.eva)
-  await navigiere(page, 'Abläufe')
+  await navigiere(page, 'Workflows')
 
   await test.step('Entwurf aus der aktiven Fassung', async () => {
     await page.getByRole('button', { name: 'Entwurf anlegen' }).first().click()
@@ -51,9 +51,9 @@ test('Eva legt einen Entwurf an und ergänzt eine Systemaktion -- die Simulation
   })
 })
 
-test('Anna sieht die Abläufe, aber keinen Entwurf-Knopf', async ({ page }) => {
+test('Anna sieht die Workflows, aber keinen Entwurf-Knopf', async ({ page }) => {
   await anmelden(page, BENUTZER.anna)
-  await navigiere(page, 'Abläufe')
-  await expect(page.getByRole('heading', { name: 'Abläufe' })).toBeVisible()
+  await navigiere(page, 'Workflows')
+  await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Entwurf anlegen' })).toHaveCount(0)
 })

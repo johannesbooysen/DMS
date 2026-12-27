@@ -60,7 +60,7 @@ const BEREICHE: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, 
     // Was man sucht, muss in der Leiste stehen, nicht hinter einer Seite.
     'Konfiguration',
     [
-      ['/konfiguration', 'Abläufe'],
+      ['/konfiguration', 'Workflows'],
       ['/stammdaten/ablagen', 'Ablagen'],
       ['/stammdaten/schriftverkehr', 'Schriftverkehr'],
       ['/stammdaten/stempel', 'Stempel'],

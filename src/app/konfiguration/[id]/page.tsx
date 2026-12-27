@@ -12,6 +12,11 @@
  *
  * Ziehen und Ablegen mit der Maus fehlt; die Schaltflächen hoch, runter
  * und entfernen tun dasselbe und sind die barrierefreie Grundlage.
+ *
+ * **Daneben der Baum** (`ansicht=baum`, Vorgabe): dieselben Knoten als
+ * serverseitiges SVG, in dem Gleichzeitig eine Gabel ist und Wenn/Sonst eine
+ * Raute -- das sieht man in der eingerückten Liste nicht. Lesegrafik, keine
+ * Zeichenfläche; bearbeitet wird in der Liste (`ansicht=liste`).
  */
 
 import { notFound } from 'next/navigation'
@@ -29,7 +34,10 @@ import { Seitenrahmen } from '@/app/lib/darstellung'
 import { angemeldeterBenutzer } from '@/app/lib/sitzung'
 import { rechtelage } from '@/stammdaten'
 import { Stufenformular } from '@/app/lib/stufenformular'
-import type { Knoten } from '@/workflow/baum'
+import { Workflowbaum } from '@/app/lib/workflowbaum'
+import Link from 'next/link'
+import type { Knoten, Stufe } from '@/workflow/baum'
+import { baumLayout } from '@/workflow/baumlayout'
 import {
   baumFuerAnzeige,
   definitionenLaden,
@@ -59,7 +67,7 @@ const BESCHRIFTUNG: Record<string, string> = {
 /** Alle Behaelter des Baums mit einem lesbaren Namen -- fuer „Einhaengen unter". */
 function behaelterSammeln(knoten: Knoten, pfad: string[] = []): Array<{ id: string; name: string }> {
   if (knoten.knotentyp === 'stufe') return []
-  const name = pfad.length === 0 ? 'Ablauf (oben)' : [...pfad, BESCHRIFTUNG[knoten.knotentyp] ?? knoten.knotentyp].join(' › ')
+  const name = pfad.length === 0 ? 'Workflow (oben)' : [...pfad, BESCHRIFTUNG[knoten.knotentyp] ?? knoten.knotentyp].join(' › ')
   return [
     { id: knoten.id, name },
     ...knoten.kinder.flatMap((k) => behaelterSammeln(k, pfad.length === 0 ? [] : [...pfad, BESCHRIFTUNG[knoten.knotentyp] ?? ''])),
@@ -135,7 +143,7 @@ function Baustein({
 
         {/*
           Vier Augen: nicht dieselbe Person wie an der vorherigen Stufe. Eine
-          Einstellung des Ablaufs -- je Kategorie --, nicht der Rolle: Rollen
+          Einstellung des Workflows -- je Kategorie --, nicht der Rolle: Rollen
           sagen, wer darf; dieser Schalter sagt, dass es zwei sein muessen.
           Ob es die zwei gibt, meldet die Pruefung unten.
         */}
@@ -246,10 +254,17 @@ export default async function Fassung({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ fehler?: string; brutto?: string }>
+  searchParams: Promise<{ fehler?: string; brutto?: string; ansicht?: string }>
 }) {
   const { id } = await params
-  const { fehler, brutto } = await searchParams
+  const { fehler, brutto, ansicht } = await searchParams
+  const alsBaum = ansicht !== 'liste'
+  // Der Umschalter behaelt den Probebetrag der Simulation.
+  const ansichtHref = (a: 'baum' | 'liste') => {
+    const p = new URLSearchParams({ ansicht: a })
+    if (brutto !== undefined) p.set('brutto', brutto)
+    return `/konfiguration/${id}?${p.toString()}`
+  }
   const benutzer = await angemeldeterBenutzer()
 
   const fassungen = await definitionenLaden(benutzer)
@@ -265,6 +280,23 @@ export default async function Fassung({
   ])
   // Entwurf und Recht -- ohne prozess_konfigurieren ist der Entwurf nur zu lesen.
   const bearbeitbar = fassung.status === 'entwurf' && (await rechtelage(benutzer)).prozess
+
+  const layout = baumLayout(wurzel, {
+    angaben: (stufe: Stufe) =>
+      [
+        `${ZUSTAENDIGKEIT_NAMEN[stufe.zustaendigkeitTyp as Zustaendigkeit] ?? stufe.zustaendigkeitTyp}${
+          stufe.zustaendigkeitRef !== null && namen.has(stufe.zustaendigkeitRef) ? ` ${namen.get(stufe.zustaendigkeitRef)}` : ''
+        }`,
+        stufe.betragVon !== null && `ab ${stufe.betragVon} EUR`,
+        stufe.betragBis !== null && `bis ${stufe.betragBis} EUR`,
+        stufe.slaStunden !== null && `${stufe.slaStunden} h`,
+        // Pflicht ist der Regelfall und steht am Rahmen; nur die Ausnahme als Wort.
+        !stufe.pflicht && 'freiwillig',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    stempel: (stufeId: string) => (stempel.get(stufeId) ?? []).map((st) => ({ name: st.name, aktionen: null })),
+  })
 
   const probebetrag = Number(brutto ?? 3000)
   const schritte = await fassungSimulieren(benutzer, id, {
@@ -291,9 +323,24 @@ export default async function Fassung({
 
       <div className="zweispaltig">
         <section style={{ flex: '3 1 30rem' }}>
-          <h2>Ablauf</h2>
+          <div style={{ alignItems: 'baseline', display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <h2 style={{ marginRight: 'auto' }}>Workflow</h2>
+            {/* Umschalter als Link mit GET-Parameter: kein Zustand im Browser,
+                die Adresse sagt, was zu sehen ist. */}
+            <nav aria-label="Ansicht" className="klein" style={{ display: 'flex', gap: '0.5rem' }}>
+              {alsBaum ? <strong aria-current="page">Baum</strong> : <Link href={ansichtHref('baum')}>Baum</Link>}
+              <span className="leise">·</span>
+              {alsBaum ? (
+                <Link href={ansichtHref('liste')}>Liste{bearbeitbar ? ' (bearbeiten)' : ''}</Link>
+              ) : (
+                <strong aria-current="page">Liste</strong>
+              )}
+            </nav>
+          </div>
           {wurzel === null ? (
-            <p className="leise">Kein Ablauf hinterlegt.</p>
+            <p className="leise">Kein Workflow hinterlegt.</p>
+          ) : alsBaum ? (
+            <Workflowbaum layout={layout} kennung={id} />
           ) : (
             <ul style={{ margin: 0, padding: 0 }}>
               <Baustein
@@ -307,7 +354,13 @@ export default async function Fassung({
             </ul>
           )}
 
-          {bearbeitbar && wurzel !== null && (
+          {bearbeitbar && wurzel !== null && alsBaum && (
+            <p className="leise klein">
+              Zum Ändern in die <Link href={ansichtHref('liste')}>Liste</Link> wechseln.
+            </p>
+          )}
+
+          {bearbeitbar && wurzel !== null && !alsBaum && (
             <section className="karte" aria-labelledby="neue-stufe">
               <h2 id="neue-stufe" style={{ marginTop: 0 }}>
                 Stufe hinzufügen
@@ -330,7 +383,7 @@ export default async function Fassung({
         <aside style={{ flex: '1 1 20rem' }}>
           <h2>Prüfung</h2>
           {befunde.length === 0 ? (
-            <p className="gruen">Keine Befunde — der Ablauf ist gültig.</p>
+            <p className="gruen">Keine Befunde — der Workflow ist gültig.</p>
           ) : (
             <ul>
               {befunde.map((b) => (

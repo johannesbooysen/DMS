@@ -288,7 +288,7 @@ export async function angabenNachtragen(
         throw new NachtragAbgelehnt('Die Belegart lässt sich nur ändern, solange der Beleg keinen Stempel trägt.')
       }
       if (ausgang === 'kein_ablauf') {
-        throw new NachtragAbgelehnt('Für diese Belegart gibt es keinen aktiven Ablauf — erst unter Abläufe anlegen.')
+        throw new NachtragAbgelehnt('Für diese Belegart gibt es keinen aktiven Workflow — erst unter Workflows anlegen.')
       }
       beleg.belegart = belegartNeu
     }

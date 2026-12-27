@@ -136,7 +136,7 @@ export function Nachtragsformular({
             <option value="dauerakte">Dauerakte (Vertrag, Urkunde, Schein — liegt statt zu laufen)</option>
             <option value="sonstiges">Sonstiges</option>
           </select>
-          <span className="klein leise"> Eine andere Belegart wechselt den Ablauf — nur vor dem ersten Stempel.</span>
+          <span className="klein leise"> Eine andere Belegart wechselt den Workflow — nur vor dem ersten Stempel.</span>
         </label>
         <label className="entscheidung-feld">
           Objekt

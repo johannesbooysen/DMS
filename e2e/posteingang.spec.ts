@@ -173,5 +173,5 @@ test('Mehrere Dateien auf einmal werden je ein Beleg', async ({ page }) => {
   // Mindestens zwei: Die Tests davor haben ebenfalls hochgeladen, und ohne
   // Extraktion heissen alle gleich.
   expect(await page.getByRole('link', { name: /Ohne Bezeichnung/ }).count()).toBeGreaterThanOrEqual(2)
-  await expect(page.getByText(/wird aufbereitet|im Ablauf/).first()).toBeVisible()
+  await expect(page.getByText(/wird aufbereitet|im Workflow/).first()).toBeVisible()
 })

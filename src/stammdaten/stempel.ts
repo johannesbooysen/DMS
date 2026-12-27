@@ -35,7 +35,7 @@ function mussGewirktHaben(zeilen: number | null): void {
   if (zeilen === 0) {
     throw new NichtErlaubt(
       'Die Änderung hat nichts bewirkt — der Stempeltyp ist für Sie nicht ' +
-        'änderbar. Stempel gestalten darf, wer Abläufe konfigurieren darf.',
+        'änderbar. Stempel gestalten darf, wer Workflows konfigurieren darf.',
     )
   }
 }
@@ -102,7 +102,7 @@ export async function stempeltypAnlegen(benutzerId: string, f: Eingaben): Promis
       // insert die Zeile laut ab: "new row violates row-level security".
       // Fuer den Anwender ist es dieselbe Auskunft.
       if (fehler instanceof Error && /row-level security/.test(fehler.message)) {
-        throw new NichtErlaubt('Stempeltypen anlegen darf, wer das Recht hat, Abläufe zu konfigurieren.')
+        throw new NichtErlaubt('Stempeltypen anlegen darf, wer das Recht hat, Workflows zu konfigurieren.')
       }
       throw fehler
     }

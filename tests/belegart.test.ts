@@ -123,7 +123,7 @@ describe('Wechsel des Ablaufs', () => {
     expect(ausgang).toBe('kein_ablauf')
     const [d] = await direkt<{ belegart: string; belegart_begruendung: string }>('select belegart, belegart_begruendung from dokument where id = $1', [beleg])
     expect(d?.belegart).toBe('rechnung')
-    expect(d?.belegart_begruendung).toContain('keinen aktiven Ablauf')
+    expect(d?.belegart_begruendung).toContain('keinen aktiven Workflow')
   })
 
   it('stellt nichts um, was ein Mensch gewaehlt hat', async () => {

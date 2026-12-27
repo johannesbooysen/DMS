@@ -63,14 +63,14 @@ export default async function Kategorien({
 
       <p className="einleitung">
         Eine Kategorie sagt an <strong>einer</strong> Stelle, was mit ihren Belegen
-        geschieht: wer sie bearbeitet, welchen Ablauf sie nehmen und worauf sie
+        geschieht: wer sie bearbeitet, welchen Workflow sie nehmen und worauf sie
         gebucht werden. Es gibt keine Filter, die man nebeneinanderlegen muss, um
         das herauszufinden.
       </p>
       <p className="einleitung">
         Bedingungen wie <em>„ab 5.000 € zusätzlich die Geschäftsleitung“</em> gehören
         nicht hierher, sondern als Verzweigung in den{' '}
-        <Link href="/konfiguration">Ablauf</Link> selbst — dort stehen sie an einer
+        <Link href="/konfiguration">Workflow</Link> selbst — dort stehen sie an einer
         Stelle und lassen sich vor dem Aktivieren durchspielen.
       </p>
 
@@ -157,12 +157,12 @@ export default async function Kategorien({
             <Anlegen
               aktion={kategorieAblaufAktion}
               zurueck={HIER}
-              beschriftung="Ablauf festlegen"
+              beschriftung="Workflow festlegen"
             >
               <input type="hidden" name="id" value={k.id} />
               <Auswahl
                 name="ablauf"
-                label="Welcher Ablauf gilt"
+                label="Welcher Workflow gilt"
                 optionen={auswahlen.ablaeufe}
                 wert={k.ablaufId}
                 leer="— nach Belegart wie bisher —"
@@ -171,8 +171,8 @@ export default async function Kategorien({
             </Anlegen>
           ) : (
             <p style={{ color: 'var(--farbe-text-leise)', fontSize: '0.8rem', marginTop: '0.75rem' }}>
-              Ablauf: {k.ablauf ?? 'nach Belegart wie bisher'} — änderbar nur mit dem
-              Recht, Abläufe zu konfigurieren.
+              Workflow: {k.ablauf ?? 'nach Belegart wie bisher'} — änderbar nur mit dem
+              Recht, Workflows zu konfigurieren.
             </p>
           )}
         </section>

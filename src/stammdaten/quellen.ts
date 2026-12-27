@@ -198,7 +198,7 @@ export async function quelleUmschalten(benutzerId: string, f: Eingaben): Promise
     if (rowCount === 0) {
       throw new NichtErlaubt(
         'Die Änderung hat nichts bewirkt — Eingangsquellen einzurichten ist ' +
-          'Teil der Ablaufkonfiguration.',
+          'Teil der Workflow-Konfiguration.',
       )
     }
   })

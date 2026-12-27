@@ -24,7 +24,7 @@ Mieter befristete, gefilterte Einsicht in die Belege, die sie betreffen.
 
 Zwei Dinge unterscheiden es vom Bestand:
 
-**Der Ablauf ist konfigurierbar, nicht programmiert.** Eine neue Prüfstufe,
+**Der Workflow ist konfigurierbar, nicht programmiert.** Eine neue Prüfstufe,
 ein neuer Stempel, eine neue Ordnungsgruppe, ein neuer Zahlungsweg — alles
 Stammdaten. Im Bestand ist jeder Stempel fest mit seinem Ziel verdrahtet; wer
 eine Stufe einschiebt, muss dreißig Stempel umhängen.
@@ -172,7 +172,7 @@ Aufgabe.
 - **Rechts** steht, worum es geht (Objekt, Gruppe, Betrag, Fälligkeit), die
   Prüfhinweise, an der Kontierungsstufe die Kontierungsmaske, an der
   Zahlungsstufe die Zahlungsansicht — und darunter die Stempel als
-  Entscheidung. Kein Zielfeld: Wohin der Beleg geht, leitet der Ablauf ab.
+  Entscheidung. Kein Zielfeld: Wohin der Beleg geht, leitet der Workflow ab.
 
 Nach einem Stempel öffnet sich die **nächste** Aufgabe, nicht das Postfach.
 Ist nichts mehr offen, sagt die Seite das.
@@ -192,7 +192,7 @@ Dieselbe Dreiteilung, anderer Inhalt — der Ort, an dem man einen Beleg
   verschieben und in der Größe ändern; Notizen stehen unter der Seite und
   lassen sich ausblenden.
 - **Rechts** Objekt, Gruppe, Betrag, Eingang, der Archivstand, die
-  Prüfhinweise, *Warum hier* (Objekt, Kategorie, Ablauf, Stufe mit Grund),
+  Prüfhinweise, *Warum hier* (Objekt, Kategorie, Workflow, Stufe mit Grund),
   offene Gewährleistungen, Wartecontainer — und drei Werkzeuge: **Im Beleg
   suchen**, **Notizen und Schwärzungen** anlegen, **Ausgabe** (Original-PDF
   und die drei Varianten mit Layern).
@@ -224,15 +224,15 @@ Rechnung gegen etwas, nicht gegen nichts.
 
 Unter den Prüfhinweisen zeigt die Belegansicht den ganzen Weg des Belegs
 als Grafik: links der Eingang, rechts das Archiv, dazwischen jede Stufe des
-Ablaufs in der Reihenfolge, die für diesen Beleg gilt — mit seinem Betrag
+Workflows in der Reihenfolge, die für diesen Beleg gilt — mit seinem Betrag
 und seiner Kategorie, also dieselbe Kette wie in der Simulation des
-Ablaufeditors, nur mit echten Daten. Gleichzeitige Stufen stehen
+Workflow-Editors, nur mit echten Daten. Gleichzeitige Stufen stehen
 übereinander in einer Klammer.
 
 Jede Stufe sagt, was mit ihr ist: *erledigt* (grün, mit Stempel, Name und
 Zeit), *jetzt hier* (blau, mit dem, bei dem die Aufgabe liegt, und der
 Fälligkeit), *in Klärung*, *abgelehnt*, *ausstehend* (gestrichelt) oder
-*entfallen* (wenn der Ablauf gewechselt hat). Das Wort steht immer dabei;
+*entfallen* (wenn der Workflow gewechselt hat). Das Wort steht immer dabei;
 die Farbe allein trägt nichts.
 
 „Als Liste" darunter zählt jeden Stempel in Folge auf, mit Kommentar. Ein
@@ -252,10 +252,11 @@ Gespräch. Wer sie kennt, kann Tabellennamen lesen.
 | **Objekt** | Liegenschaft. Eine WEG, ein Mietobjekt, ein Sondereigentum. Trägt die Zuständigkeit. |
 | **Einheit** | Wohnung, Gewerbefläche, Stellplatz innerhalb eines Objekts. |
 | **Ablage** | Wo ein Beleg liegt und wer ihn sieht: *Lieferantenrechnungen*, *Schriftverkehr* … Erweiterbar unter *Konfiguration → Ablagen*; Rechte lassen sich je Ablage vergeben. |
-| **Ordnungsgruppe** | Betriebskosten, Legal, Versicherungsschäden, Technik … Steuert nicht die Ablage, sondern die Zuständigkeit und den Ablauf. |
+| **Ordnungsgruppe** | Betriebskosten, Legal, Versicherungsschäden, Technik … Steuert nicht die Ablage, sondern die Zuständigkeit und den Workflow. |
 | **Spezialgebiet** | Im Bestand „Fachgebiet". Lenkt einen Beleg an einen Spezialisten, ohne ihm das ganze Objekt zu öffnen. |
-| **Lauf** | Der Weg eines Belegs durch die Stufen. Kennt seine eingefrorene Prozessfassung. |
-| **Blockbaum** | Der Ablauf als geschachtelte Bausteine: nacheinander, gleichzeitig, Verzweigung, Stufe. Bausteine rasten ineinander, statt frei verbunden zu werden. |
+| **Workflow** | Früher *Ablauf*. Die Definition, welche Stufen ein Beleg durchläuft — je Ablage und Belegart, als Fassung versioniert; ein Beleg, der gestartet ist, behält seine Fassung. Konfiguriert unter *Workflows*. Die eine Ausnahme von der Regel oben: In Datenbank, Code und Testnamen heißt sie weiter `prozessdefinition` beziehungsweise Ablauf — die Testnamen gehen in die freigegebene Verfahrensdokumentation ein, und ein neues Wort hätte eine neue Freigabe verlangt. |
+| **Lauf** | Der Weg eines einzelnen Belegs durch die Stufen seines Workflows. Kennt seine eingefrorene Fassung. |
+| **Blockbaum** | Der Workflow als geschachtelte Bausteine: nacheinander, gleichzeitig, Verzweigung, Stufe. Bausteine rasten ineinander, statt frei verbunden zu werden. |
 | **Bedingung** | Regel an einer Verzweigung, aufgebaut aus einer festen Feldliste. Kein Freitext, kein Skript. |
 | **Stufe** | Eine Station im Lauf: sachliche Prüfung, Kontierung, Freigabe … |
 | **Aufgabe** | Was in einem Postfach erscheint. Alle drei Postfächer sind nur Sichten darauf. |
@@ -491,10 +492,10 @@ Steht eine Rechnungsnummer da, ist es eine Rechnung, keine Dauerakte.
 
 **Umgestellt wird nur, was eindeutig ist.** Ein klarer Sieger mit Abstand
 ist grün, und nur dann wechselt der Beleg die Belegart und mit ihr den
-Ablauf: Die alten Aufgaben entfallen, die neuen entstehen wie beim Eingang.
+Workflow: Die alten Aufgaben entfallen, die neuen entstehen wie beim Eingang.
 Das geht nur, solange niemand gestempelt hat — ein Stempel ist eine
-Entscheidung über diesen Beleg in diesem Ablauf. Und nur, wenn es für die
-erkannte Belegart einen aktiven Ablauf gibt; sonst bleibt der Beleg, was
+Entscheidung über diesen Beleg in diesem Workflow. Und nur, wenn es für die
+erkannte Belegart einen aktiven Workflow gibt; sonst bleibt der Beleg, was
 der Eingang sagte, und trägt den Hinweis. Unsicheres steht nur als Hinweis
 am Beleg.
 
@@ -504,9 +505,10 @@ man sie im Formular *Angaben nachtragen*; was ein Mensch gewählt hat, stellt
 die Erkennung nicht mehr um. Ein Bestandsbeleg aus der Übernahme behält die
 Belegart aus der CSV.
 
-Die Testdaten haben Abläufe für Rechnung, Schriftverkehr, Mahnung,
+Die Testdaten haben Workflows für Rechnung, Schriftverkehr, Mahnung,
 Gutschrift, Kundenrechnung und Dauerakte. Ein Haus, das eine Belegart nicht bearbeitet, legt dafür keinen
-Ablauf an — dann bleibt ein solcher Beleg sichtbar in seinem Eingangsablauf.
+Workflow an — dann bleibt ein solcher Beleg sichtbar im Workflow der Belegart, die
+der Eingang gesetzt hat.
 
 ---
 
@@ -713,32 +715,32 @@ geben](#benutzer-anlegen-heißt-nicht-zugang-geben).
 
 Wie in Amagno hat das System mehrere **Ablagen**. Eine Ablage sagt, *wo*
 ein Beleg liegt und *wer ihn sieht*; die Belegart sagt, *was* er ist und
-welchen Ablauf er nimmt. Ausgeliefert werden zwei: **Lieferantenrechnungen**
+welchen Workflow er nimmt. Ausgeliefert werden zwei: **Lieferantenrechnungen**
 (Rechnung, Gutschrift, Mahnung) und **Schriftverkehr** (Schriftverkehr,
 Sonstiges). Weitere legen Sie unter *Konfiguration → Ablagen* an — mit Name,
 Kurzcode und den Belegarten, deren Belege beim Eingang von selbst in ihr
 landen. Eine Ablage ist der **Standard** und nimmt alles auf, was sonst
 keine findet. Eine Ablage wird nie gelöscht, nur deaktiviert.
 
-### Jede Ablage hat ihren Ablauf
+### Jede Ablage hat ihren Workflow
 
-Der Ablauf eines Belegs hängt an **Ablage und Belegart**. Lieferantenrechnungen
-behalten getrennte Abläufe für Rechnung, Gutschrift und Mahnung; eine neue
+Der Workflow eines Belegs hängt an **Ablage und Belegart**. Lieferantenrechnungen
+behalten getrennte Workflows für Rechnung, Gutschrift und Mahnung; eine neue
 Ablage wie *Kundenrechnungen* bekommt eigene. Hat eine Ablage für eine
-Belegart keinen eigenen Ablauf, gilt der **Hausstandard** der Belegart.
-Die Ablage geht vor: Eine Kategorie, die einen Ablauf benennt, verfeinert
-nur innerhalb der Ablage; in einem Ablauf einer fremden Ablage landet ein
+Belegart keinen eigenen Workflow, gilt der **Hausstandard** der Belegart.
+Die Ablage geht vor: Eine Kategorie, die einen Workflow benennt, verfeinert
+nur innerhalb der Ablage; in einem Workflow einer fremden Ablage landet ein
 Beleg nie.
 
 Unter *Konfiguration → Ablagen* steht je Ablage und Belegart, welcher
-Ablauf gilt — eigener Ablauf, Entwurf oder Hausstandard — mit dem Weg in
+Workflow gilt — eigener Workflow, Entwurf oder Hausstandard — mit dem Weg in
 den Editor. Eine **neue Ablage** bringt je Belegart einen Entwurf als Kopie
-des Hausstandards mit, sofort bearbeitbar; bis er unter *Abläufe* aktiviert
-ist, gilt der Standard. Wer eine Ablage anlegt, aber keine Abläufe
-konfigurieren darf, bekommt die Ablage ohne Entwürfe; *eigenen Ablauf
+des Hausstandards mit, sofort bearbeitbar; bis er unter *Workflows* aktiviert
+ist, gilt der Standard. Wer eine Ablage anlegt, aber keine Workflows
+konfigurieren darf, bekommt die Ablage ohne Entwürfe; *eigenen Workflow
 anlegen* steht dann dem offen, der das Recht hat.
 
-Wird ein Beleg in eine andere Ablage gelegt, folgt sein Lauf dem Ablauf der
+Wird ein Beleg in eine andere Ablage gelegt, folgt sein Lauf dem Workflow der
 neuen Ablage — solange er noch keinen Stempel trägt. Trägt er einen, bleibt
 der begonnene Weg, und die Belegansicht sagt das.
 
@@ -764,7 +766,7 @@ Rechnungsdaten sind dieselben wie bei einer Eingangsrechnung, nur steht
 statt Kreditor der Kunde, und die Vorsteuer-Pflichtangaben werden nicht
 geprüft — das Haus ist selbst der Rechnungssteller.
 
-Der Hausstandard-Ablauf hat vier Stufen: **Sachlich geprüft**
+Der Hausstandard-Workflow hat vier Stufen: **Sachlich geprüft**
 (Objektverantwortliche), **Versandfreigabe** (Buchhaltung), **Versendet**
 (Stempel durch den Bearbeiter — Versand per Post oder aus dem Mailprogramm)
 und **Zahlungseingang**. Die letzte Stufe ist **fällig am Zahlungsziel**
@@ -881,7 +883,7 @@ Reihenfolge:
    Ordnungsgruppe hängt (wie bisher).
 4. **Das Objekt** — wer für das Objekt verantwortlich ist (wie bisher).
 
-Im Ablauf heißt diese Zuständigkeit *Ermittelter Empfänger*. Unter *Warum
+Im Workflow heißt diese Zuständigkeit *Ermittelter Empfänger*. Unter *Warum
 hier* in der Belegansicht steht, welche Regel gegriffen hat.
 
 ### Was wichtig ist
@@ -901,7 +903,7 @@ Suche und am Beleg.
 
 ### Was dann passiert
 
-Der Ablauf *Schriftverkehr* hat eine Verzweigung **Wenn wichtig**: Dann
+Der Workflow *Schriftverkehr* hat eine Verzweigung **Wenn wichtig**: Dann
 laufen zwei Aufgaben **gleichzeitig** — die Kenntnisnahme beim ermittelten
 Empfänger mit kürzerer Frist (24 statt 48 Stunden) und eine eigene
 Kenntnisnahme der **Geschäftsleitung**. Das Schreiben ist erst erledigt,
@@ -912,7 +914,7 @@ Bleibt eine Kenntnisnahme über ihre Frist hinaus liegen, **eskaliert** sie
 an die Rolle Geschäftsleitung (48 Stunden nach der Frist, bei wichtigen
 Schreiben 24). Die Aufgabe wandert dann zur Rolle; wer sie vorher hatte,
 steht im Protokoll. Alle Fristen sind Einstellungen an den Stufen des
-Ablaufs, keine Konstanten.
+Workflows, keine Konstanten.
 
 Die Regeln gelten nur für Schriftverkehr. Eine Rechnung hat ihren eigenen
 Weg über Betragsgrenzen und Freigabestufen.
@@ -946,7 +948,7 @@ Unter *Posteingang* kommen Belege ins System. Zwei Wege, und welcher es ist,
 entscheidet ein Mensch — nicht eine Erkennung:
 
 **Einzelner Beleg.** Datei wählen, aufnehmen, fertig. Der Beleg geht sofort in
-den Ablauf. Oder die Datei aus dem Explorer auf die Seite ziehen — irgendwohin,
+den Workflow. Oder die Datei aus dem Explorer auf die Seite ziehen — irgendwohin,
 nicht nur auf die gestrichelte Fläche; die leuchtet auf, sobald eine Datei
 über der Seite ist — dann wird sie sofort aufgenommen, ohne Knopf. Ablage und
 *Stapelscan* deshalb vorher wählen.
@@ -974,7 +976,7 @@ aufbereitet* (der Worker liest und rendert), ohne Objekt, ohne Kreditor,
 Warteschlange — die Frage „ist er angekommen?" steht hier beantwortet, nicht
 in der Belegsuche. Sobald ein Beleg Objekt und Kreditor hat und bei seinem
 Bearbeiter liegt, verlässt er die Tabelle; darüber bleibt ein Satz mit Link,
-welche Belege im Ablauf sind. Die Liste zeigt nur die eigenen Uploads; was
+welche Belege im Workflow sind. Die Liste zeigt nur die eigenen Uploads; was
 Kollegen hereinbringen, steht unter *Belege*.
 
 **Stapelscan.** Aus dem Scanner kommt eine Datei mit zwanzig Belegen. Sie wird
@@ -986,7 +988,7 @@ entstehen daraus Dokumente.
 Bis zur Übernahme ist **nichts geschrieben**, was zurückgenommen werden
 müsste. Würde die Scandatei erst ein Beleg und danach zerlegt, hätte sie einen
 Prüfwert über zwanzig Belege, Seiten in der Belegtabelle und womöglich schon
-einen laufenden Ablauf. Beim Zerlegen müsste all das rückgängig gemacht
+einen laufenden Workflow. Beim Zerlegen müsste all das rückgängig gemacht
 werden — und der Prüfwert des ersten Belegs wäre nie der Prüfwert der Datei,
 die tatsächlich eingegangen ist.
 
@@ -1123,7 +1125,7 @@ Die Aufbereitung — lesen, rendern, Text gewinnen, Felder erkennen — läuft i
 Hintergrund und kann scheitern. Dreimal versucht es das System von selbst,
 dann gibt es auf. Was dann?
 
-**Zuerst: Der Beleg ist nicht verloren.** Sein Ablauf startet beim *Eingang*,
+**Zuerst: Der Beleg ist nicht verloren.** Sein Workflow startet beim *Eingang*,
 nicht nach der Aufbereitung. Die Aufgabe liegt also im Postfach, und jemand
 kann sie bearbeiten. Was fehlt, sind Vorschau, Seitentext und erkannte Felder.
 Der Beleg ist unvollständig, nicht weg.
@@ -1154,12 +1156,12 @@ deshalb auch dann richtig, wenn an der Warteschlange etwas kaputt ist.
 | **verwerfen** | Die Datei ist nicht zu gebrauchen | **Storno** mit Begründung — kein Löschen |
 
 „Von Hand" ist keine Notlösung, sondern die Regel des Konzepts: Fällt die
-Erkennung aus, läuft der Ablauf trotzdem und jemand tippt die Daten ein. Für
+Erkennung aus, läuft der Workflow trotzdem und jemand tippt die Daten ein. Für
 einen **Stapel** gibt es diesen Ausgang nicht — vor der Übernahme ist er noch
 kein Beleg, an dem sich arbeiten ließe.
 
 **Verworfen heißt storniert, nicht gelöscht.** Der Beleg hat existiert, das
-bleibt sichtbar, und der Grund steht am Ablauf. Kommt die Datei später lesbar
+bleibt sichtbar, und der Grund steht am Beleg. Kommt die Datei später lesbar
 herein, ist das ein neues Dokument.
 
 Ein „erledigt"-Haken, der nur den Eintrag wegnimmt, ist bewusst nicht dabei:
@@ -1191,7 +1193,7 @@ und archivierten.
 
 Die Seite hat drei Spalten: **links** die Filter und die Treffer, **in der
 Mitte** der gewählte Beleg mit allen Seiten und Stempeln, **rechts** sein
-Stand im Ablauf. Unter den Filtern steht die **Ablage**, sobald es mehr als
+Stand im Workflow. Unter den Filtern steht die **Ablage**, sobald es mehr als
 eine gibt; die Liste kennt nur die Ablagen, die Sie sehen dürfen. Ein Klick auf einen Treffer zeigt ihn, die Liste bleibt
 stehen; mit **↓** und **↑** (oder j/k) geht es zum nächsten und vorigen
 Treffer. Ohne Wahl ist der erste Treffer offen. *Belegansicht öffnen* über
@@ -1200,7 +1202,7 @@ dem Beleg führt in die volle Ansicht mit Angaben, Notizen und Ausgabe.
 ### Der Stand rechts
 
 Die rechte Spalte ist der Belegweg von oben nach unten: Eingang, jede Stufe
-des Ablaufs, Archiv. Jede Stufe trägt ihr Zustandswort — *erledigt* mit
+des Workflows, Archiv. Jede Stufe trägt ihr Zustandswort — *erledigt* mit
 Stempel, Name und Zeit, *jetzt hier* mit dem, bei dem die Aufgabe liegt,
 und dem Fälligkeitstag, *ausstehend*, *in Klärung*, *abgelehnt*,
 *entfallen*. Stufen, die gleichzeitig laufen, stehen eingerückt
@@ -1296,11 +1298,11 @@ Trefferzahl**. Sonst verriete allein die Zahl, dass da etwas ist.
 Steht ein Beleg an einer Kontierungsstufe, erscheint die Kontierung auf dem
 Aufgabenbildschirm — unter den Prüfhinweisen, über dem Beleg.
 
-> **Der mitgelieferte Ablauf** führt eine Rechnung über fünf Stufen:
+> **Der mitgelieferte Workflow** führt eine Rechnung über fünf Stufen:
 > sachliche Prüfung (Objektverantwortliche), rechnerische Prüfung
 > (Buchhaltung), Freigabe (Geschäftsleitung), Kontierung (Buchhaltung),
 > Zahlungsübergabe (Buchhaltung). Die letzten beiden fehlten anfangs — der
-> Ablauf endete vor der Kontierung, und damit waren *beide* Masken im
+> Workflow endete vor der Kontierung, und damit waren *beide* Masken im
 > Betrieb unerreichbar, obwohl sie fertig sind. Aufgefallen ist es erst, als
 > ein Test die Zahlungsansicht öffnen wollte und sie nicht fand.
 
@@ -1361,7 +1363,7 @@ Verfügung; eine eigene Auswertung dafür gibt es noch nicht.
 ## Zahlen
 
 **Der Zahlungsweg ist ein Stammdatum am Objekt, keine Entscheidung im Beleg.**
-Der Ablauf ist überall derselbe — geprüft, freigegeben, übergeben,
+Der Workflow ist überall derselbe — geprüft, freigegeben, übergeben,
 archiviert —, nur das Ziel unterscheidet sich. Ein dritter Weg wird in den
 Einstellungen angelegt und am Objekt hinterlegt; im Code ändert sich nichts.
 
@@ -1441,7 +1443,7 @@ Geschlossen wird nur **mit Ergebnis** — „Erstattung eingegangen, 890,00 EUR"
 Ein Container, der ohne Ergebnis endet, hinterlässt die Frage, warum nicht
 mehr gewartet wird.
 
-Ein Beleg kann auf **mehreres gleichzeitig** warten. Der Ablauf läuft erst
+Ein Beleg kann auf **mehreres gleichzeitig** warten. Der Workflow läuft erst
 weiter, wenn der letzte Container geschlossen ist.
 
 ### Bauteile und Gewährleistung
@@ -1469,7 +1471,7 @@ Rechnung vergehen Wochen.
 **Systemaktionen** sind Stufen, die niemand stempelt: Erreicht der Beleg sie,
 geht eine Vorlage aus dem Postausgang hinaus — die Abtretungserklärung an die
 Versicherung, die Erfassungsmeldung an die Technik-Datenbank — und der Lauf
-rückt selbst weiter. Angelegt werden sie im Ablaufeditor wie jede Stufe, mit
+rückt selbst weiter. Angelegt werden sie im Workflow-Editor wie jede Stufe, mit
 Art *Systemaktion*, der Vorlage und dem Empfänger: eine feste Adresse, die
 Objektverantwortliche oder der Kreditor des Belegs (über die E-Mail-Adresse
 im Stammdatum). Der Nachweis ist der Eintrag im Ausgangsbuch, nicht
@@ -1918,7 +1920,7 @@ teuer und geht auf die Festplatte (siehe [messungen.md](messungen.md)).
 ### Älteste offene Belege
 
 Der Einzelfall, nach dem der Lieferant anruft. Gerechnet **ab Eingang im
-Haus**, nicht ab Start des Ablaufs — danach wird gefragt. Belege in Klärung
+Haus**, nicht ab Start des Workflows — danach wird gefragt. Belege in Klärung
 zählen als offen: Sie sind nicht erledigt, sie sind nur woanders. Wer sie
 ausblendet, verliert genau die Fälle, die am längsten liegen.
 
@@ -1928,7 +1930,7 @@ ausblendet, verliert genau die Fälle, die am längsten liegen.
 
 ## Archiv und Aufbewahrung
 
-**Wenn der Ablauf durch ist, wird der Beleg archiviert** — sofort, nicht in
+**Wenn der Workflow durch ist, wird der Beleg archiviert** — sofort, nicht in
 einem Nachtlauf. Ein Beleg zwischen letzter Freigabe und Archivierung ist noch
 änderbar, und niemand weiß, wie lang dieses Fenster ist.
 
@@ -2556,8 +2558,8 @@ sich an Ihrem Haus nichts.
 
 **Es legt keine Stempeltypen an.** Fehlt zu einem Kurzcode der passende
 Stempeltyp, sagt die Rückmeldung das — die Rollen stehen dann zwar da, aber
-niemand kann damit stempeln. Stempeltypen gehören zur Ablaufkonfiguration
-unter *Abläufe*.
+niemand kann damit stempeln. Stempeltypen gehören zur Workflow-Konfiguration:
+angelegt unter *Konfiguration → Stempel*, mit dem Recht *Workflows ändern*.
 
 
 ## Stammdaten
@@ -2786,21 +2788,21 @@ Das ist die unbequemere Wahl und die richtige: So fällt der Tippfehler beim
 Blick auf die Vorschau auf, statt einer Bank eine Mail mit einer Lücke zu
 schicken. Die Seite markiert solche Vorlagen rot.
 
-## Abläufe ändern
+## Workflows ändern
 
-Unter *Abläufe* steht je Belegart und Ordnungsgruppe die aktive Fassung, dazu
+Unter *Workflows* steht je Belegart und Ordnungsgruppe die aktive Fassung, dazu
 die abgelösten in einem aufklappbaren Bereich. Abgelöst heißt nicht ungültig:
 Belege, die vor der Umstellung gestartet sind, laufen in ihrer Fassung zu Ende.
 Die Spalte *laufende Belege* zeigt, wie viele das sind.
 
 **Ändern geht nur über einen Entwurf.** Die aktive Fassung wird nie
 bearbeitet. Den Knopf *Entwurf anlegen* und die Formulare im Editor sieht nur,
-wer Abläufe konfigurieren darf; alle anderen lesen. Ein Entwurf ist eine vollständige Kopie mit eigenen Stufen — sonst
+wer Workflows konfigurieren darf; alle anderen lesen. Ein Entwurf ist eine vollständige Kopie mit eigenen Stufen — sonst
 würde eine Änderung rückwirkend die Belege betreffen, die gerade unterwegs
-sind. Es gibt höchstens einen Entwurf je Ablauf; wer ihn angelegt hat, steht
+sind. Es gibt höchstens einen Entwurf je Workflow; wer ihn angelegt hat, steht
 dabei.
 
-Der Ablauf ist eine verschachtelte Liste aus vier Bausteinen:
+Der Workflow ist eine verschachtelte Liste aus vier Bausteinen:
 
 | Baustein | Bedeutung |
 |---|---|
@@ -2813,15 +2815,35 @@ Weil die Bausteine ineinander rasten, können die typischen Fehler nicht
 entstehen: Es gibt keine Aufspaltung ohne Zusammenführung, keine unerreichbare
 Stufe, keine Endlosschleife.
 
+### Baum und Liste
+
+Der Editor zeigt den Workflow zunächst als **Baum**, von oben nach unten in
+der Zeit. Jede Stufe ist ein Kasten mit Zuständigkeit, Betragsgrenze und
+Frist, darunter die Stempel, die dort gesetzt werden dürfen (mehr als vier
+stehen als *+n weitere*). *Nacheinander* ist eine senkrechte Kette ohne
+eigenen Rahmen. *Gleichzeitig* ist eine **Gabel** mit der Marke
+*gleichzeitig*: Die Zweige stehen nebeneinander und laufen unten wieder
+zusammen. *Wenn / Sonst* ist eine **Raute** mit der Bedingung in Worten und
+zwei Zweigen *ja* und *sonst*. Pflichtstufen haben den kräftigeren Rand,
+freiwillige tragen das Wort *freiwillig*, Systemaktionen sind gestrichelt
+und heißen so — an der Farbe allein hängt nichts. Ein breiter Baum wird
+nicht geschrumpft, sondern lässt sich im Rahmen verschieben.
+
+Oben rechts über dem Workflow schaltet *Baum · Liste* um; die Wahl steht in
+der Adresse (`?ansicht=liste`), nicht im Browser. **Bearbeitet wird in der
+Liste.** Der Baum ist zum Lesen da; er zeigt, was die eingerückte Liste nur
+andeutet — dass zwei Zweige gleichzeitig laufen, dass eine Bedingung den Weg
+teilt.
+
 ### Stufen anlegen und ändern
 
-Im Normalfall ist ein Ablauf eine Liste von Stufen, und so wird er auch
-bearbeitet: Jede Stufe ist eine Zeile — Bezeichnung, Art (sachlich,
+Im Normalfall ist ein Workflow eine Liste von Stufen, und so wird er in der
+Liste auch bearbeitet: Jede Stufe ist eine Zeile — Bezeichnung, Art (sachlich,
 rechnerisch, Freigabe, Kontierung, Zahlung …), wer zuständig ist
 (Objektverantwortliche, eine Rolle, eine Gruppe, ein Spezialgebiet), ab
 welchem Betrag sie greift, welche Frist gilt, ob sie Pflicht ist, und
 welche **Stempel** dort gesetzt werden dürfen. *Stufe ändern* klappt die
-Zeile zum Bearbeiten auf; *Stufe hinzufügen* steht unter dem Ablauf.
+Zeile zum Bearbeiten auf; *Stufe hinzufügen* steht unter der Liste.
 
 Was in der Zeile **nicht** steht, ist ein Ziel. Wohin der Beleg nach dem
 Stempel geht, ergibt sich aus der Reihenfolge — hoch und runter verschieben
@@ -2842,12 +2864,12 @@ eingehängt ist. Die Simulation zeigt die Kette für einen gedachten Beleg;
 dem Knopf *Fassung aktivieren*, und das ist Absicht: Ein Entwurf mit Fehlern
 lässt sich nicht scharfschalten.
 
-Wer aktiviert, wird protokolliert. Eine Änderung am Ablauf ist eine
+Wer aktiviert, wird protokolliert. Eine Änderung am Workflow ist eine
 Entscheidung — im Prüfungsfall ist sie die Erklärung dafür, warum ein Beleg
 seinen Weg genommen hat.
 
 > Das Recht dazu heißt `prozess_konfigurieren` und hat nicht jeder. Wer
-> stempeln darf, darf noch lange nicht den Ablauf ändern — das trifft alle.
+> stempeln darf, darf noch lange nicht den Workflow ändern — das trifft alle.
 
 
 ---
@@ -3095,6 +3117,16 @@ umgeht, bekommt zusätzlich einen Fehler aus dem Trigger.
 Derzeit über `dokumentAufnehmen` im Code — Postfächer, Oberfläche und
 Mailimport sind noch nicht gebaut. Der aktuelle Ausbaustand steht in
 [stand.md](stand.md).
+
+**In der Oberfläche heißt es Workflow, in Datenbank, Tests und manchen Befunden Ablauf oder Prozess. Was gilt?**
+Beides meint dasselbe. Umbenannt wurde am 27.12.2026 nur, was ein Mensch in
+der Oberfläche liest. `prozessdefinition`, `prozess_konfigurieren`,
+Funktions- und Testnamen blieben: Die Testnamen gehen in die freigegebene
+Verfahrensdokumentation ein, und jede Änderung hätte eine neue Freigabe
+verlangt. Befunde der Workflow-Prüfung, die aus Datenbankfunktionen kommen
+(etwa „ist im Ablauf nicht eingehängt"), sagen deshalb weiter Ablauf. Die
+Begründung steht in [plan-workflow-aktionen.md](plan-workflow-aktionen.md),
+Abschnitt A.1.
 
 **Warum ist die Datenbank auf PostgreSQL 17, das Konzept nennt 16?**
 Die Supabase CLI legt 17 an. Für das Schema ist das unkritisch. Sobald die

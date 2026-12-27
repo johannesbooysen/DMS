@@ -32,7 +32,9 @@ const SEITEN: Array<[pfad: string, name: string]> = [
   ['/eingang', 'Eingangsquellen'],
   ['/postausgang', 'Postausgang'],
   ['/fehlerkorb', 'Fehlerkorb'],
-  ['/konfiguration', 'Abläufe'],
+  ['/konfiguration', 'Workflows'],
+  // Der Workflow-Editor mit dem Baum (Seed-Hausstandard Rechnung, Kennung fest im Seed).
+  ['/konfiguration/65000000-0000-0000-0000-000000000001', 'Workflow als Baum'],
 ]
 
 const BERICHT = 'test-results/barrierefreiheit.txt'

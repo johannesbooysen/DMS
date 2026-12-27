@@ -76,7 +76,7 @@ export async function wartenBeginnen(
   })
 
   if (id === null) {
-    throw new WartenAbgelehnt('Zu diesem Beleg läuft kein Ablauf.')
+    throw new WartenAbgelehnt('Zu diesem Beleg läuft kein Workflow.')
   }
   return id
 }

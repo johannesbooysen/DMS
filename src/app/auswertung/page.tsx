@@ -217,7 +217,7 @@ export default async function Auswertungen({
         </table>
       )}
       <p className="leise winzig">
-        Gerechnet ab Eingang im Haus, nicht ab Start des Ablaufs — danach fragt
+        Gerechnet ab Eingang im Haus, nicht ab Start des Workflows — danach fragt
         der Lieferant. Belege in Klärung zählen als offen: Sie sind nicht
         erledigt, sie sind nur woanders.
       </p>

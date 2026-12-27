@@ -944,7 +944,7 @@ export async function belegartWechseln(
   if (ablauf === null || wurzel === null) {
     await c.query('update dokument set belegart_begruendung = $2 where id = $1', [
       dokumentId,
-      `${begruendung} — nicht umgestellt, für diese Belegart gibt es keinen aktiven Ablauf`,
+      `${begruendung} — nicht umgestellt, für diese Belegart gibt es keinen aktiven Workflow`,
     ])
     return 'kein_ablauf'
   }

@@ -23,18 +23,31 @@ import {
 import { stufeAendern, stufeAnlegen, stufeEntfernen, type Stufeneingabe } from '@/workflow/stufen'
 import { angemeldeterBenutzer } from '@/app/lib/sitzung'
 
+/**
+ * Wohin eine aendernde Aktion zurueckfuehrt: in die **Liste** des Editors.
+ * Die Vorgabe der Seite ist der Baum (Lesegrafik); wer gerade bearbeitet,
+ * soll nach jedem Klick seine Knoepfe und das Formular wiederfinden -- vom
+ * Reviewer gefunden: Mit dem Baum als Ziel war der Editor nach jeder
+ * Aenderung weg, und der Browsertest fand „Stufe hinzufuegen" nicht mehr.
+ */
+function editorZiel(definitionId: string, fehler?: string): string {
+  const p = new URLSearchParams({ ansicht: 'liste' })
+  if (fehler !== undefined) p.set('fehler', fehler)
+  return `/konfiguration/${definitionId}?${p.toString()}`
+}
+
 /** Fuehrt eine Aktion aus und leitet mit lesbarem Grund zurueck, wenn sie scheitert. */
-async function versuchen(ziel: string, aktion: () => Promise<void>): Promise<never> {
+async function versuchen(definitionId: string, aktion: () => Promise<void>): Promise<never> {
   try {
     await aktion()
   } catch (fehler) {
     if (fehler instanceof NichtErlaubt || fehler instanceof NichtMoeglich) {
-      redirect(`${ziel}?fehler=${encodeURIComponent(fehler.message)}`)
+      redirect(editorZiel(definitionId, fehler.message))
     }
     throw fehler
   }
-  revalidatePath(ziel)
-  redirect(ziel)
+  revalidatePath(`/konfiguration/${definitionId}`)
+  redirect(editorZiel(definitionId))
 }
 
 /** Ein eigener Ablauf fuer eine Ablage: Kopie des Hausstandards (Migration 20261009100000). */
@@ -51,7 +64,8 @@ export async function entwurfFuerAblageAktion(formular: FormData): Promise<void>
     throw fehler
   }
   revalidatePath('/konfiguration')
-  redirect(`/konfiguration/${neu}`)
+  // Ein neuer Entwurf wird angelegt, um bearbeitet zu werden: gleich in die Liste.
+  redirect(editorZiel(neu))
 }
 
 export async function entwurfAnlegenAktion(formular: FormData): Promise<void> {
@@ -66,7 +80,8 @@ export async function entwurfAnlegenAktion(formular: FormData): Promise<void> {
     throw fehler
   }
   revalidatePath('/konfiguration')
-  redirect(`/konfiguration/${neu}`)
+  // Ein neuer Entwurf wird angelegt, um bearbeitet zu werden: gleich in die Liste.
+  redirect(editorZiel(neu))
 }
 
 export async function bausteinEinfuegenAktion(formular: FormData): Promise<void> {
@@ -79,7 +94,7 @@ export async function bausteinEinfuegenAktion(formular: FormData): Promise<void>
     | 'stufe'
   const stufeId = String(formular.get('stufeId') ?? '')
 
-  await versuchen(`/konfiguration/${definitionId}`, async () => {
+  await versuchen(definitionId, async () => {
     await knotenEinfuegen(await angemeldeterBenutzer(), definitionId, {
       elternId,
       knotentyp,
@@ -93,7 +108,7 @@ export async function bausteinVerschiebenAktion(formular: FormData): Promise<voi
   const knotenId = String(formular.get('knotenId') ?? '')
   const richtung = formular.get('richtung') === 'hoch' ? 'hoch' : 'runter'
 
-  await versuchen(`/konfiguration/${definitionId}`, async () => {
+  await versuchen(definitionId, async () => {
     await knotenVerschieben(await angemeldeterBenutzer(), definitionId, knotenId, richtung)
   })
 }
@@ -102,14 +117,14 @@ export async function bausteinEntfernenAktion(formular: FormData): Promise<void>
   const definitionId = String(formular.get('definitionId') ?? '')
   const knotenId = String(formular.get('knotenId') ?? '')
 
-  await versuchen(`/konfiguration/${definitionId}`, async () => {
+  await versuchen(definitionId, async () => {
     await knotenEntfernen(await angemeldeterBenutzer(), definitionId, knotenId)
   })
 }
 
 export async function aktivierenAktion(formular: FormData): Promise<void> {
   const definitionId = String(formular.get('definitionId') ?? '')
-  await versuchen(`/konfiguration/${definitionId}`, async () => {
+  await versuchen(definitionId, async () => {
     await entwurfAktivieren(await angemeldeterBenutzer(), definitionId)
   })
 }
@@ -118,7 +133,7 @@ export async function vierAugenAktion(formular: FormData): Promise<void> {
   const definitionId = String(formular.get('definitionId') ?? '')
   const stufeId = String(formular.get('stufeId') ?? '')
   const wert = formular.get('wert') === 'ja'
-  await versuchen(`/konfiguration/${definitionId}`, async () =>
+  await versuchen(definitionId, async () =>
     stufeVierAugenSetzen(await angemeldeterBenutzer(), definitionId, stufeId, wert),
   )
 }
@@ -158,7 +173,7 @@ function stufeneingabe(formular: FormData): Stufeneingabe {
 export async function stufeAnlegenAktion(formular: FormData): Promise<void> {
   const definitionId = String(formular.get('definitionId') ?? '')
   const elternId = String(formular.get('elternId') ?? '')
-  await versuchen(`/konfiguration/${definitionId}`, async () => {
+  await versuchen(definitionId, async () => {
     await stufeAnlegen(await angemeldeterBenutzer(), definitionId, stufeneingabe(formular), elternId === '' ? null : elternId)
   })
 }
@@ -166,7 +181,7 @@ export async function stufeAnlegenAktion(formular: FormData): Promise<void> {
 export async function stufeAendernAktion(formular: FormData): Promise<void> {
   const definitionId = String(formular.get('definitionId') ?? '')
   const stufeId = String(formular.get('stufeId') ?? '')
-  await versuchen(`/konfiguration/${definitionId}`, async () => {
+  await versuchen(definitionId, async () => {
     await stufeAendern(await angemeldeterBenutzer(), definitionId, stufeId, stufeneingabe(formular))
   })
 }
@@ -174,7 +189,7 @@ export async function stufeAendernAktion(formular: FormData): Promise<void> {
 export async function stufeEntfernenAktion(formular: FormData): Promise<void> {
   const definitionId = String(formular.get('definitionId') ?? '')
   const stufeId = String(formular.get('stufeId') ?? '')
-  await versuchen(`/konfiguration/${definitionId}`, async () => {
+  await versuchen(definitionId, async () => {
     await stufeEntfernen(await angemeldeterBenutzer(), definitionId, stufeId)
   })
 }

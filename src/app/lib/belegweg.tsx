@@ -191,7 +191,7 @@ export function BelegwegSenkrecht({ weg, titel = 'Stand' }: { weg: Belegweg; tit
       <h2 id="belegweg-stand-titel">{titel}</h2>
       {weg.schritte.length === 0 ? (
         <p className="leise klein">
-          {weg.laufStatus === 'ohne_lauf' ? 'Kein Ablauf — übernommen oder direkt archiviert.' : 'Kein Stufenbaum für diesen Ablauf.'}
+          {weg.laufStatus === 'ohne_lauf' ? 'Kein Workflow — übernommen oder direkt archiviert.' : 'Kein Stufenbaum für diesen Workflow.'}
         </p>
       ) : (
         <>
@@ -277,8 +277,8 @@ export function Belegweg({ weg }: { weg: Belegweg }) {
       {weg.schritte.length === 0 ? (
         <p className="leise">
           {weg.laufStatus === 'ohne_lauf'
-            ? 'Dieser Beleg hat keinen Lauf — er ist übernommen oder archiviert, ohne durch einen Ablauf gegangen zu sein.'
-            : 'Für den Ablauf dieses Belegs liegt kein Stufenbaum vor.'}
+            ? 'Dieser Beleg hat keinen Lauf — er ist übernommen oder archiviert, ohne durch einen Workflow gegangen zu sein.'
+            : 'Für den Workflow dieses Belegs liegt kein Stufenbaum vor.'}
         </p>
       ) : (
         <>

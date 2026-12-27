@@ -211,7 +211,7 @@ export default async function Vorlagen({
           <h2>Vorlage anlegen</h2>
           <p className="absatz-leise">
             Für eine Systemaktion, die es im Grundbestand nicht gibt. Der Schlüssel ist der
-            Name, unter dem der Ablauf sie findet — Kleinbuchstaben, Ziffern, Unterstrich — und
+            Name, unter dem der Workflow sie findet — Kleinbuchstaben, Ziffern, Unterstrich — und
             ändert sich danach nicht mehr.
           </p>
           <form action={vorlageAnlegenAktion}>

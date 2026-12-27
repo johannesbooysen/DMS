@@ -85,8 +85,8 @@ export default async function Ablagen({
 
       <p className="einleitung">
         Eine <strong>Ablage</strong> sagt, wo ein Beleg liegt, wer ihn sieht — und welchen{' '}
-        <strong>Ablauf</strong> er nimmt: Je Ablage und Belegart kann ein eigener Ablauf gelten; ohne
-        eigenen gilt der Hausstandard der Belegart. Wie die Ablagen in Amagno. Die Belegart sagt, <em>was</em> ein Beleg ist und welchen Ablauf er nimmt; jede Ablage
+        <strong>Workflow</strong> er nimmt: Je Ablage und Belegart kann ein eigener Workflow gelten; ohne
+        eigenen gilt der Hausstandard der Belegart. Wie die Ablagen in Amagno. Die Belegart sagt, <em>was</em> ein Beleg ist und welchen Workflow er nimmt; jede Ablage
         nennt die Belegarten, deren Belege beim Eingang von selbst in ihr landen. Eine Ablage ist der{' '}
         <strong>Standard</strong> und nimmt alles auf, was sonst keine findet. Wer beim Hochladen oder
         in der Belegansicht eine Ablage wählt, legt sie fest; die Erkennung stellt dann nichts mehr um.
@@ -100,7 +100,7 @@ export default async function Ablagen({
               <th style={kopfzelle}>Ablage</th>
               <th style={kopfzelle}>Kurzcode</th>
               <th style={kopfzelle}>Belegarten</th>
-              <th style={kopfzelle}>Abläufe</th>
+              <th style={kopfzelle}>Workflows</th>
               <th style={kopfzelle}>Belege</th>
               <th style={kopfzelle}>Stand</th>
               {darf.stammdaten && <th style={kopfzelle}>Handlung</th>}
@@ -141,9 +141,9 @@ export default async function Ablagen({
                 </td>
                 <td style={zelle}>
                   {/*
-                    Je Belegart der Ablage: eigener Ablauf (aktiv), Entwurf oder
+                    Je Belegart der Ablage: eigener Workflow (aktiv), Entwurf oder
                     Hausstandard. Der Knopf legt eine Kopie des Standards als
-                    Entwurf an -- Konfiguration -> Ablaeufe aktiviert ihn.
+                    Entwurf an -- Konfiguration -> Workflows aktiviert ihn.
                   */}
                   {ablaeufe
                     .filter((l) => l.ablageId === a.id)
@@ -151,11 +151,11 @@ export default async function Ablagen({
                       <div key={l.belegart} className="klein" style={{ whiteSpace: 'nowrap' }}>
                         <span className="leise">{belegartName(l.belegart)}: </span>
                         {l.eigener !== null ? (
-                          <Link href={`/konfiguration/${l.eigener.id}`}>eigener Ablauf, Fassung {l.eigener.version}</Link>
+                          <Link href={`/konfiguration/${l.eigener.id}`}>eigener Workflow, Fassung {l.eigener.version}</Link>
                         ) : l.standard !== null ? (
                           <Link href={`/konfiguration/${l.standard.id}`}>Hausstandard</Link>
                         ) : (
-                          <span className="orange">kein Ablauf</span>
+                          <span className="orange">kein Workflow</span>
                         )}
                         {l.entwurf !== null && (
                           <>
@@ -169,7 +169,7 @@ export default async function Ablagen({
                             <input type="hidden" name="belegart" value={l.belegart} />
                             {' · '}
                             <button type="submit" className="knopf-link klein">
-                              eigenen Ablauf anlegen
+                              eigenen Workflow anlegen
                             </button>
                           </form>
                         )}

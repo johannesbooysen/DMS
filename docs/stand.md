@@ -9,7 +9,7 @@ vorhanden ist. Das *Warum* steht in [konzept.md](konzept.md) und den
 [Handbuch](handbuch.md).
 
 Auf einen Blick: 88 Tabellen, 224 Policies,
-147 Module, 1240 Testfaelle in 78 Dateien,
+148 Module, 1254 Testfaelle in 79 Dateien,
 12 Architekturentscheidungen, 3 markierte offene Stellen.
 
 ## Befehle
@@ -825,6 +825,7 @@ Policies: 11
 | [`src/worker/index.ts`](../src/worker/index.ts) | Worker-Prozess |
 | [`src/worker/stapelaufbereitung.ts`](../src/worker/stapelaufbereitung.ts) | Einen Stapel aufbereiten: Seiten lesen, rendern, Trennung vorschlagen |
 | [`src/workflow/baum.ts`](../src/workflow/baum.ts) | Der Blockbaum: laden, ablaufen, simulieren |
+| [`src/workflow/baumlayout.ts`](../src/workflow/baumlayout.ts) | Layout des Blockbaums fuer die Lesegrafik im Workflow-Editor |
 | [`src/workflow/bedingung.ts`](../src/workflow/bedingung.ts) | Bedingungen an Verzweigungen des Ablaufs |
 | [`src/workflow/engine.ts`](../src/workflow/engine.ts) | Workflow-Engine |
 | [`src/workflow/eskalation.ts`](../src/workflow/eskalation.ts) | Eskalation -- die Aufgabe wandert, die Rolle bleibt (Konzept 8, 17) |
@@ -851,6 +852,7 @@ Policies: 11
 | [`tests/aufbereitung.test.ts`](../tests/aufbereitung.test.ts) | 15 | Seitentext, Textlayer-Erkennung, Vorrendern, Formaterkennung, Aufbereitung |
 | [`tests/ausfuehrbarkeit.test.ts`](../tests/ausfuehrbarkeit.test.ts) | 6 | Niemand darf stempeln, Zustaendigkeit ohne Menschen, Genau eine Person |
 | [`tests/auswertung.test.ts`](../tests/auswertung.test.ts) | 19 | Durchlaufzeiten, Verfallene Skonti, Aelteste offene Belege, Mandantentrennung |
+| [`tests/baumlayout.test.ts`](../tests/baumlayout.test.ts) | 14 | Layout des Blockbaums |
 | [`tests/belegart.test.ts`](../tests/belegart.test.ts) | 10 | Erkennung, Wechsel des Ablaufs |
 | [`tests/belegarten.test.ts`](../tests/belegarten.test.ts) | 3 | Die Belegart-Konstante |
 | [`tests/belegliste.test.ts`](../tests/belegliste.test.ts) | 41 | Feed, Akte eines Objekts, Filter, Volltext, Eigene Eingaenge, Die Sichtbarkeitsgrenze -- in jeder Sicht, Feed oder Suche, Der archivierte Beleg bleibt auffindbar, Feldsuche |

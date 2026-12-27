@@ -121,8 +121,8 @@ export default async function Schriftverkehr({
         sonst an den Spezialisten für das Thema, sonst an den Objektverantwortlichen. Ein Schreiben ist{' '}
         <strong>wichtig</strong>, wenn sein Thema die Geschäftsleitung informiert oder ein Signalwort darin
         steht — dann bekommt die Geschäftsleitung eine eigene, gleichzeitige Kenntnisaufgabe, und die Frist bis
-        zur Eskalation ist kürzer. Beides steht im Ablauf <em>Schriftverkehr</em> unter{' '}
-        <Link href="/konfiguration">Abläufe</Link>; Kürzel unter{' '}
+        zur Eskalation ist kürzer. Beides steht im Workflow <em>Schriftverkehr</em> unter{' '}
+        <Link href="/konfiguration">Workflows</Link>; Kürzel unter{' '}
         <Link href="/stammdaten/benutzer">Benutzer und Rollen</Link>.
       </p>
 

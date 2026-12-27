@@ -222,7 +222,7 @@ export default async function Eingangsquellen({
       <p style={{ color: 'var(--farbe-text-leise)', fontSize: '0.8rem', marginTop: '1.5rem' }}>
         Eine Quelle arbeitet unter den Rechten dessen, der sie einrichtet — kein technisches
         Konto. Am Beleg steht dadurch ein Name, den man fragen kann. Einrichten darf, wer
-        Abläufe konfigurieren darf: Eine Eingangsquelle bestimmt, welche Belege überhaupt
+        Workflows konfigurieren darf: Eine Eingangsquelle bestimmt, welche Belege überhaupt
         entstehen.
         {!darf.stammdaten && ' Das Aufräumen der Stammdaten ist ein anderes Recht.'}
       </p>

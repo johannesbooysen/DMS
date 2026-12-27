@@ -136,11 +136,11 @@ export async function zuordnungErklaeren(
       }`
       let warum: string
       if (text(z['ablauf_ablage']) !== null) {
-        warum = `Die Ablage „${text(z['ablauf_ablage_name'])}“ hat einen eigenen Ablauf für diese Belegart — Ablage vor Kategorie.`
+        warum = `Die Ablage „${text(z['ablauf_ablage_name'])}“ hat einen eigenen Workflow für diese Belegart — Ablage vor Kategorie.`
       } else if (text(z['kategorie_ablauf']) !== null && z['kategorie_ablauf'] === z['ablauf_id']) {
-        warum = `Die Kategorie „${text(z['kategorie'])}“ benennt diesen Ablauf.`
+        warum = `Die Kategorie „${text(z['kategorie'])}“ benennt diesen Workflow.`
       } else if (text(z['ablauf_kategorie']) !== null) {
-        warum = `Ablauf für die Belegart und die Kategorie „${text(z['kategorie'])}“.`
+        warum = `Workflow für die Belegart und die Kategorie „${text(z['kategorie'])}“.`
       } else {
         warum =
           text(z['kategorie']) === null

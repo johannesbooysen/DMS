@@ -118,7 +118,7 @@ describe('Abgeleitete Gruende', () => {
     )
     const beleg = await belegAnlegen()
     const e = await zuordnungErklaeren(ANNA, beleg)
-    expect(e?.ablauf?.warum).toContain('benennt diesen Ablauf')
+    expect(e?.ablauf?.warum).toContain('benennt diesen Workflow')
   })
 
   it('nennt die offene Stufe und wer sie bearbeiten kann', async () => {

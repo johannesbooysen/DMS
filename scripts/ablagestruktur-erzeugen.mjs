@@ -133,7 +133,7 @@ export function ablagestrukturZeichnen(mandanten) {
       teile.push(`<text x="${x + 12}" y="${ky + 42}" class="ts" fill="${sub}">${esc(a.belegarten.map(belegartName).join(', '))}</text>`)
       const laufText = a.ablaeufe
         .map(({ belegart, ablauf }) => ablauf === null
-          ? `${belegartName(belegart)}: kein Ablauf`
+          ? `${belegartName(belegart)}: kein Workflow`
           : `${belegartName(belegart)}: ${ablauf.stufen} ${ablauf.stufen === 1 ? 'Stufe' : 'Stufen'} bis ${ablauf.letzte}`)
         .join(' · ')
       const zeilen = umbrechen(laufText, Math.floor((kb - 24) / 6.6))
@@ -145,7 +145,7 @@ export function ablagestrukturZeichnen(mandanten) {
     let ry = kachelnUnten + 24
     teile.push(`<text x="${innenX}" y="${ry}" class="ts">Sicht je Rolle (ansehen): ${m.rollen.length === 0 ? 'keine Rollen angelegt' : esc(m.rollen.map((r) => `${r.name} → ${r.sicht}`).join(' · '))}</text>`)
     ry += 18
-    teile.push(`<text x="${innenX}" y="${ry}" class="ts">Eigene Ablaeufe je Ablage: ${m.eigeneAblaeufe === 0 ? 'keine, alle Belegarten laufen im Hausstandard' : m.eigeneAblaeufe}</text>`)
+    teile.push(`<text x="${innenX}" y="${ry}" class="ts">Eigene Workflows je Ablage: ${m.eigeneAblaeufe === 0 ? 'keine, alle Belegarten laufen im Hausstandard' : m.eigeneAblaeufe}</text>`)
     const containerUnten = ry + 20
     teile.unshift(`<rect x="${RAND}" y="${containerOben}" width="${B - 2 * RAND}" height="${containerUnten - containerOben}" rx="16" fill="#F7F7F5" stroke="#B3B3B3" stroke-width="0.5"/>`)
     teile.push(`<text x="${innenX}" y="${containerOben + 26}" class="th">${esc(m.name)}</text>`)
@@ -162,7 +162,7 @@ export function ablagestrukturZeichnen(mandanten) {
   for (const zeile of [
     'Ein Beleg hat genau eine Ablage: aus der Belegart beim Eingang (Trigger dms.ablage_fuer) oder von Hand gewaehlt.',
     'Rechte je Ablage sind Zeilen in rolle_recht (ansehen, bearbeiten); ohne ansehen-Zeile sieht eine Rolle alle Ablagen.',
-    'Der Ablauf haengt an Ablage und Belegart, Ablage vor Kategorie; Nebentabellen fragen den Beleg (Migration 20261227100000).',
+    'Der Workflow haengt an Ablage und Belegart, Ablage vor Kategorie; Nebentabellen fragen den Beleg (Migration 20261227100000).',
   ]) {
     teile.push(`<text x="${RAND}" y="${y}" class="ts">${esc(zeile)}</text>`)
     y += 17

@@ -4,6 +4,8 @@ Stand: 30. August 2026 · angenommen
 
 **Ergänzt:** 2026-12-27 — Die Entscheidung `rueckgabe` hat seither eine Bedeutung: zurück an die zuletzt erledigte menschliche Stufe, dieselbe Aufgabe öffnet sich wieder, alles Offene entfällt und entsteht nach der erneuten Entscheidung neu; kein frei wählbares Ziel (der Stempel trägt die Entscheidung, nicht das Ziel, siehe oben). Eine Stufe außerhalb ihrer Betragsgrenze entfällt sichtbar **und** der Lauf rückt sofort weiter — vorher blieb er stehen. Beides aus dem Bericht docs/bereiche-und-workflow.md, Vorschlag 2.
 
+**Ergänzt:** 2026-12-27 — **Lesegrafik, keine Zeichenfläche.** Der Editor zeigt den Blockbaum seither auch als serverseitiges SVG (`src/workflow/baumlayout.ts`, `src/app/lib/workflowbaum.tsx`): Nacheinander als senkrechte Kette, Gleichzeitig als Gabel, Wenn/Sonst als Raute. Das ändert A3 nicht — bearbeitet wird weiter in der Liste, die Grafik ist ein Bild (`role="img"`) mit Zusammenfassung in Sätzen. Die Gründe für die Liste (Tastatur, Tablet, zeilenweiser Vergleich) gelten; die Grafik beantwortet nur, was die Einrückung nicht zeigt: dass zwei Zweige gleichzeitig laufen. In der Oberfläche heißt der Ablauf seither „Workflow"; Datenbank, Code und Testnamen bleiben (docs/plan-workflow-aktionen.md A.1 und C).
+
 ## Kontext
 
 Die Anforderung lautet: Der Ablauf soll vollständig dynamisch sein — änderbar,
