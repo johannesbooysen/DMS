@@ -26,6 +26,7 @@ verweist auf den Nachfolger.
 | [0010](0010-realesos-einbindung.md) | Einbindung in RealesOS: Gegenüberstellung der Vorschrift mit dem DMS, drei Wege | angenommen, Schritte 3–5 angepasst durch 0012 |
 | [0011](0011-dauerakte.md) | Dauerakte als Belegart mit Ablegestufe, nicht als Merkmal und nicht als Modul | angenommen |
 | [0012](0012-anbindung-hausverwaltung.md) | Anbindung an Hausverwaltungssysteme (Remas, RealesOS): eigene Anwendung mit Adapter je System, kein Modul | angenommen |
+| [0013](0013-stempelrechte.md) | Stempelrechte: eine Tabelle, geschichtet (Rolle, Gruppe, Objektzuständige, Spezialgebiet; Ablage, Belegart, Ordnungsgruppe, Objekt), Rückfall auf den Träger, Trigger als Grenze, datierte Zeilen | angenommen |
 
 > Dieses Verzeichnis wird von `npm run docs:check` geprüft: Jedes ADR im
 > Ordner muss hier stehen.

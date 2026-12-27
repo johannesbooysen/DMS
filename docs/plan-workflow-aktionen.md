@@ -6,6 +6,8 @@ Dieser Plan ändert nichts. Er beschreibt, was gebaut werden soll, in welcher Re
 
 ---
 
+> **Nummerierung (27.12.2026):** ADR 0013 ging an die Stempelrechte ([0013-stempelrechte.md](adr/0013-stempelrechte.md)). Das hier als 0013 bezeichnete ADR „Aktionen am Stempel" wird 0014, „Aufträge an den Wirt" wird 0015. Der Text unten ist unverändert.
+
 ## 0. Auftrag, Lesart, Lücken im Konzept
 
 ### 0.1 Auftrag (wörtlich)

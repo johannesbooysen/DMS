@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="892" viewBox="0 0 800 892" role="img" aria-labelledby="titel beschreibung">
 <title id="titel">Entwicklung des DMS, Stand 27.12.2026</title>
-<desc id="beschreibung">168 Commits seit 26.08.2026, 79 Migrationen, 5 Phasen.</desc>
+<desc id="beschreibung">169 Commits seit 26.08.2026, 79 Migrationen, 5 Phasen.</desc>
 <style>
   text { font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #1A1A1A; }
   .h1 { font-size: 20px; font-weight: 500; }
@@ -15,7 +15,7 @@
 <text x="760" y="58" class="ts" text-anchor="end">Stand 27.12.2026 · aus dem Repository erzeugt</text>
 <rect x="40" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
 <text x="52" y="106" class="ts">Commits</text>
-<text x="52" y="134" class="wert">168</text>
+<text x="52" y="134" class="wert">169</text>
 <text x="52" y="152" class="tm">seit 26.08.2026</text>
 <rect x="186.4" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
 <text x="198.4" y="106" class="ts">Migrationen</text>
@@ -23,15 +23,15 @@
 <text x="198.4" y="152" class="tm">89 Tabellen</text>
 <rect x="332.8" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
 <text x="344.8" y="106" class="ts">Quelltext</text>
-<text x="344.8" y="134" class="wert">41.278</text>
-<text x="344.8" y="152" class="tm">Zeilen in 210 Dateien</text>
+<text x="344.8" y="134" class="wert">41.663</text>
+<text x="344.8" y="152" class="tm">Zeilen in 211 Dateien</text>
 <rect x="479.20000000000005" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
 <text x="491.20000000000005" y="106" class="ts">Tests</text>
-<text x="491.20000000000005" y="134" class="wert">106</text>
-<text x="491.20000000000005" y="152" class="tm">79 Regel, 27 Browser</text>
+<text x="491.20000000000005" y="134" class="wert">107</text>
+<text x="491.20000000000005" y="152" class="tm">80 Regel, 27 Browser</text>
 <rect x="625.6" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
 <text x="637.6" y="106" class="ts">Entscheidungen</text>
-<text x="637.6" y="134" class="wert">12</text>
+<text x="637.6" y="134" class="wert">13</text>
 <text x="637.6" y="152" class="tm">ADRs unter docs/adr</text>
 <text x="40" y="196" class="ts">Commits je Monat</text>
 <line x1="76" y1="348" x2="760" y2="348" stroke="#C2C2C2" stroke-width="1"/>
@@ -54,8 +54,8 @@
 <path d="M536.8000000000001 348 V349.2 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
 <text x="554.8000000000001" y="339.2" class="ts" text-anchor="middle">3</text>
 <text x="554.8000000000001" y="364" class="tm" text-anchor="middle">Nov 26</text>
-<path d="M673.6 348 V342.6666666666667 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
-<text x="691.6" y="332.6666666666667" class="ts" text-anchor="middle">10</text>
+<path d="M673.6 348 V341.73333333333335 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
+<text x="691.6" y="331.73333333333335" class="ts" text-anchor="middle">11</text>
 <text x="691.6" y="364" class="tm" text-anchor="middle">Dez 26</text>
 <text x="40" y="396" class="ts">Phasen</text>
 <circle cx="48" cy="420" r="5" fill="#534AB7"/>
@@ -79,7 +79,7 @@
 <text x="70" y="714" class="ts">Leichte Datenbank, Schema dms, mehrere Ablagen mit Rechten und eigenem Ablauf, Schriftverkehr-Verteilung,</text>
 <text x="70" y="730" class="ts">Kundenrechnung</text>
 <circle cx="48" cy="764" r="5" fill="#993C1D"/>
-<text x="70" y="762" class="tm">15. Nov bis 27. Dez 2026 · 13 Commits</text>
+<text x="70" y="762" class="tm">15. Nov bis 27. Dez 2026 · 14 Commits</text>
 <text x="70" y="782" class="th">Dauerakte, Anbindung, Bereiche</text>
 <text x="70" y="800" class="ts">Dauerakte als Belegart, Marktabgleich, Funktionsbeurteilung, Adapter für Remas und RealesOS, Anmeldung</text>
 <text x="70" y="816" class="ts">über das Token des Wirts, Leckwege und Engine</text>
