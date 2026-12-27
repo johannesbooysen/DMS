@@ -106,8 +106,14 @@ async function definitionAnlegen(
 ): Promise<{ definitionId: string; stufenIds: string[] }> {
   return konfigurierend(c, async () => {
   const { rows: d } = await c.query<{ id: string }>(
+    // Die naechste freie Fassung, nicht eine feste: Andere Testdateien lassen
+    // abgeloeste Fassungen stehen (append-only Ereignisse), und eine feste 99
+    // kollidierte nach genug Laeufen mit einer davon.
     `insert into prozessdefinition (mandant_id, belegart, version, status, aktiv_ab)
-     values ($1, 'rechnung', 99, 'entwurf', now()) returning id`,
+     values ($1, 'rechnung',
+             (select coalesce(max(version), 0) + 1 from prozessdefinition
+               where mandant_id = $1 and belegart = 'rechnung'),
+             'entwurf', now()) returning id`,
     [MANDANT],
   )
   const definitionId = d[0].id
@@ -713,10 +719,15 @@ describe('Auswahl des Ablaufs', () => {
   ): Promise<string> {
     const { definitionId, stufenIds } = await definitionAnlegen(c, [{ bezeichnung }])
     await konfigurierend(c, async () => {
-      await c.query('update prozessdefinition set version = $2 where id = $1', [
-        definitionId,
-        version,
-      ])
+      // `version` ist ein Abstand ueber der hoechsten bestehenden Fassung,
+      // keine feste Nummer -- siehe definitionAnlegen.
+      await c.query(
+        `update prozessdefinition
+            set version = (select coalesce(max(version), 0) from prozessdefinition
+                            where mandant_id = $3 and belegart = 'rechnung' and id <> $1) + $2
+          where id = $1`,
+        [definitionId, version, MANDANT],
+      )
     })
     const wurzel = await knotenAnlegen(c, definitionId, null, 1, 'nacheinander')
     await knotenAnlegen(c, definitionId, wurzel, 1, 'stufe', stufenIds[0])
@@ -765,5 +776,259 @@ describe('Auswahl des Ablaufs', () => {
     })
 
     expect(ergebnis.gewaehlt).toBe(ergebnis.hoechste)
+  })
+})
+
+/*
+ * Zwei Fehler, die der Supervisor-Bericht (docs/bereiche-und-workflow.md)
+ * aus dem Code gelesen hat -- hier als Tests, die sie zeigen.
+ */
+describe('Entfallene Stufe mitten in der Kette', () => {
+  it('rueckt nach einer entfallenen Stufe weiter, statt den Lauf anzuhalten', async () => {
+    const ergebnis = await alsAnna(async (c) => {
+      const { definitionId, stufenIds } = await definitionAnlegen(c, [
+        { bezeichnung: 'Sachlich' },
+        { bezeichnung: 'Freigabe GL', betragVon: 5000 },
+        { bezeichnung: 'Kontierung' },
+      ])
+      const wurzel = await knotenAnlegen(c, definitionId, null, 0, 'nacheinander')
+      for (const [i, s] of stufenIds.entries()) await knotenAnlegen(c, definitionId, wurzel, i, 'stufe', s)
+      await statusSetzen(c, definitionId, 'aktiv')
+      await statusSetzen(c, DEFINITION_SEED, 'abgeloest')
+
+      const beleg = await belegAnlegen(c, 1200)
+      const lauf = await laufStarten(c as never, beleg)
+      await stempeln(c as never, {
+        laufId: lauf!.laufId,
+        stufeId: stufenIds[0],
+        benutzerId: ANNA,
+        entscheidung: 'freigabe',
+      })
+
+      const { rows } = await c.query<{ bezeichnung: string; status: string }>(
+        `select s.bezeichnung, a.status from aufgabe a
+           join prozessstufe s on s.id = a.stufe_id
+          where a.lauf_id = $1 order by s.reihenfolge`,
+        [lauf!.laufId],
+      )
+      const { rows: l } = await c.query<{ status: string; aktuelle_stufe_id: string | null }>(
+        'select status, aktuelle_stufe_id from dokument_lauf where id = $1',
+        [lauf!.laufId],
+      )
+      return { aufgaben: rows, lauf: l[0], kontierung: stufenIds[2] }
+    })
+
+    // Vorher blieb der Lauf nach "Sachlich" ohne offene Aufgabe stehen: Die
+    // entfallene Stufe wurde vermerkt, aber niemand rueckte weiter -- anders
+    // als bei der Systemaktion. Die Simulation zeigte die richtige Kette.
+    expect(ergebnis.aufgaben).toEqual([
+      { bezeichnung: 'Sachlich', status: 'erledigt' },
+      { bezeichnung: 'Freigabe GL', status: 'entfallen' },
+      { bezeichnung: 'Kontierung', status: 'offen' },
+    ])
+    expect(ergebnis.lauf).toEqual({ status: 'laufend', aktuelle_stufe_id: ergebnis.kontierung })
+  })
+})
+
+describe('Rueckgabe', () => {
+  async function dreiStufen(c: Client): Promise<{ laufId: string; stufenIds: string[] }> {
+    const { definitionId, stufenIds } = await definitionAnlegen(c, [
+      { bezeichnung: 'Sachlich' },
+      { bezeichnung: 'Rechnerisch' },
+      { bezeichnung: 'Kontierung' },
+    ])
+    const wurzel = await knotenAnlegen(c, definitionId, null, 0, 'nacheinander')
+    for (const [i, s] of stufenIds.entries()) await knotenAnlegen(c, definitionId, wurzel, i, 'stufe', s)
+    await statusSetzen(c, definitionId, 'aktiv')
+    await statusSetzen(c, DEFINITION_SEED, 'abgeloest')
+    const beleg = await belegAnlegen(c, 1200)
+    const lauf = await laufStarten(c as never, beleg)
+    return { laufId: lauf!.laufId, stufenIds }
+  }
+
+  it('geht an die vorige menschliche Stufe zurueck, und alles danach beginnt neu', async () => {
+    const ergebnis = await alsAnna(async (c) => {
+      const { laufId, stufenIds } = await dreiStufen(c)
+      const stempel = (stufeId: string, entscheidung: 'freigabe' | 'rueckgabe') =>
+        stempeln(c as never, { laufId, stufeId, benutzerId: ANNA, entscheidung, kommentar: 'Betrag unklar' })
+
+      await stempel(stufenIds[0], 'freigabe')
+      expect(await offeneAufgaben(c, laufId)).toEqual(['Rechnerisch'])
+
+      await stempel(stufenIds[1], 'rueckgabe')
+      const nachRueckgabe = await offeneAufgaben(c, laufId)
+      const { rows: lauf } = await c.query<{ status: string; aktuelle_stufe_id: string }>(
+        'select status, aktuelle_stufe_id from dokument_lauf where id = $1',
+        [laufId],
+      )
+      const { rows: rechnerisch } = await c.query<{ status: string }>(
+        'select status from aufgabe where lauf_id = $1 and stufe_id = $2 order by erstellt_am',
+        [laufId, stufenIds[1]],
+      )
+
+      // Der Weg zurueck nach vorn: Sachlich entscheidet noch einmal, dann
+      // oeffnet sich Rechnerisch wieder -- als neue Aufgabe.
+      await stempel(stufenIds[0], 'freigabe')
+      const wiederOffen = await offeneAufgaben(c, laufId)
+      await stempel(stufenIds[1], 'freigabe')
+      const danach = await offeneAufgaben(c, laufId)
+
+      const { rows: kette } = await c.query<{ entscheidung: string }>(
+        'select entscheidung from stempel_ereignis where lauf_id = $1 order by folge',
+        [laufId],
+      )
+      return {
+        nachRueckgabe,
+        lauf: lauf[0],
+        sachlich: stufenIds[0],
+        rechnerisch: rechnerisch.map((z) => z.status),
+        wiederOffen,
+        danach,
+        kette: kette.map((z) => z.entscheidung),
+      }
+    })
+
+    expect(ergebnis.nachRueckgabe).toEqual(['Sachlich'])
+    expect(ergebnis.lauf).toEqual({ status: 'laufend', aktuelle_stufe_id: ergebnis.sachlich })
+    // Die zurueckgegebene Aufgabe ist entfallen, nicht erledigt -- erledigt
+    // haette sie die Stufe als durchlaufen gezaehlt.
+    expect(ergebnis.rechnerisch[0]).toBe('entfallen')
+    expect(ergebnis.wiederOffen).toEqual(['Rechnerisch'])
+    expect(ergebnis.danach).toEqual(['Kontierung'])
+    // Die Kette haelt die Rueckgabe fest wie jede andere Entscheidung.
+    expect(ergebnis.kette).toEqual(['freigabe', 'rueckgabe', 'freigabe', 'freigabe'])
+  })
+
+  it('wird an der ersten Stufe abgewiesen -- es gibt nichts, wohin sie zurueckgeht', async () => {
+    await expect(
+      alsAnna(async (c) => {
+        const { laufId, stufenIds } = await dreiStufen(c)
+        await stempeln(c as never, { laufId, stufeId: stufenIds[0], benutzerId: ANNA, entscheidung: 'rueckgabe', kommentar: 'Zurueck' })
+      }),
+    ).rejects.toThrow(/vorige Stufe/)
+  })
+})
+
+describe('Entfallene Stufe im parallelen Block', () => {
+  it('schliesst den Lauf nicht, bevor das Geschwister entschieden hat', async () => {
+    const ergebnis = await alsAnna(async (c) => {
+      const { definitionId, stufenIds } = await definitionAnlegen(c, [
+        { bezeichnung: 'Sachlich' },
+        { bezeichnung: 'Freigabe GL', betragVon: 5000 },
+        { bezeichnung: 'Technik' },
+        { bezeichnung: 'Kontierung' },
+      ])
+      const wurzel = await knotenAnlegen(c, definitionId, null, 0, 'nacheinander')
+      await knotenAnlegen(c, definitionId, wurzel, 0, 'stufe', stufenIds[0])
+      const parallel = await knotenAnlegen(c, definitionId, wurzel, 1, 'gleichzeitig')
+      await knotenAnlegen(c, definitionId, parallel, 0, 'stufe', stufenIds[1])
+      await knotenAnlegen(c, definitionId, parallel, 1, 'stufe', stufenIds[2])
+      await knotenAnlegen(c, definitionId, wurzel, 2, 'stufe', stufenIds[3])
+      await statusSetzen(c, definitionId, 'aktiv')
+      await statusSetzen(c, DEFINITION_SEED, 'abgeloest')
+
+      const beleg = await belegAnlegen(c, 1200)
+      const lauf = await laufStarten(c as never, beleg)
+      const laufId = lauf!.laufId
+      await stempeln(c as never, { laufId, stufeId: stufenIds[0], benutzerId: ANNA, entscheidung: 'freigabe' })
+
+      const nachSachlich = await offeneAufgaben(c, laufId)
+      const { rows: stand } = await c.query<{ status: string }>(
+        'select status from dokument_lauf where id = $1',
+        [laufId],
+      )
+      const { rows: archiv } = await c.query<{ n: string }>(
+        'select count(*) as n from archiv_eintrag where dokument_id = $1',
+        [beleg],
+      )
+      const pflichtNachSachlich = await fehlendePflichtstempel(c as never, laufId)
+
+      await stempeln(c as never, { laufId, stufeId: stufenIds[2], benutzerId: ANNA, entscheidung: 'freigabe' })
+      const nachTechnik = await offeneAufgaben(c, laufId)
+      return { nachSachlich, status: stand[0]?.status, archiviert: Number(archiv[0]?.n), pflichtNachSachlich, nachTechnik }
+    })
+
+    // Die GL entfaellt (1.200 EUR unter 5.000), aber die Technik muss noch
+    // entscheiden -- der Beleg ist weder fertig noch archiviert.
+    expect(ergebnis.nachSachlich).toEqual(['Technik'])
+    expect(ergebnis.status).toBe('laufend')
+    expect(ergebnis.archiviert).toBe(0)
+    // Die entfallene GL ist keine fehlende Pflichtstufe -- sie gilt nicht.
+    expect(ergebnis.pflichtNachSachlich).toEqual(['Technik', 'Kontierung'])
+    expect(ergebnis.nachTechnik).toEqual(['Kontierung'])
+  })
+})
+
+describe('Rueckgabe aus einem parallelen Zweig', () => {
+  it('geht vor den Block zurueck, und beide Zweige werden neu gefragt', async () => {
+    const ergebnis = await alsAnna(async (c) => {
+      const { definitionId, stufenIds } = await definitionAnlegen(c, [
+        { bezeichnung: 'Sachlich' },
+        { bezeichnung: 'Rechnerisch' },
+        { bezeichnung: 'Technik' },
+        { bezeichnung: 'Kontierung' },
+      ])
+      const wurzel = await knotenAnlegen(c, definitionId, null, 0, 'nacheinander')
+      await knotenAnlegen(c, definitionId, wurzel, 0, 'stufe', stufenIds[0])
+      const parallel = await knotenAnlegen(c, definitionId, wurzel, 1, 'gleichzeitig')
+      await knotenAnlegen(c, definitionId, parallel, 0, 'stufe', stufenIds[1])
+      await knotenAnlegen(c, definitionId, parallel, 1, 'stufe', stufenIds[2])
+      await knotenAnlegen(c, definitionId, wurzel, 2, 'stufe', stufenIds[3])
+      await statusSetzen(c, definitionId, 'aktiv')
+      await statusSetzen(c, DEFINITION_SEED, 'abgeloest')
+
+      const beleg = await belegAnlegen(c, 1200)
+      const lauf = await laufStarten(c as never, beleg)
+      const laufId = lauf!.laufId
+      const stempel = (stufeId: string, entscheidung: 'freigabe' | 'rueckgabe') =>
+        stempeln(c as never, { laufId, stufeId, benutzerId: ANNA, entscheidung, kommentar: 'Bitte noch einmal' })
+
+      await stempel(stufenIds[0], 'freigabe')
+      await stempel(stufenIds[1], 'freigabe') // Rechnerisch ist durch
+      await stempel(stufenIds[2], 'rueckgabe') // die Technik gibt zurueck
+      const nachRueckgabe = await offeneAufgaben(c, laufId)
+      const pflichtNachRueckgabe = await fehlendePflichtstempel(c as never, laufId)
+
+      await stempel(stufenIds[0], 'freigabe')
+      const nachErneut = await offeneAufgaben(c, laufId)
+      const pflichtNachErneut = await fehlendePflichtstempel(c as never, laufId)
+
+      await stempel(stufenIds[1], 'freigabe')
+      const nachEinem = await offeneAufgaben(c, laufId)
+      await stempel(stufenIds[2], 'freigabe')
+      const nachBeiden = await offeneAufgaben(c, laufId)
+      return { nachRueckgabe, pflichtNachRueckgabe, nachErneut, pflichtNachErneut, nachEinem, nachBeiden }
+    })
+
+    // Nicht zum Geschwister "Rechnerisch" -- von dort fuehrte der Weg am
+    // Block vorbei, und die Technik wuerde nie wieder gefragt.
+    expect(ergebnis.nachRueckgabe).toEqual(['Sachlich'])
+    // Die Technik hat zurueckgegeben, nicht entschieden: Sie fehlt weiter.
+    // Rechnerisch hat entschieden und zaehlt als durch -- bis Sachlich erneut
+    // freigibt und der Block beide Zweige neu oeffnet; dann fehlt es wieder.
+    expect(ergebnis.pflichtNachRueckgabe).toEqual(['Sachlich', 'Technik', 'Kontierung'])
+    expect(ergebnis.nachErneut).toEqual(['Rechnerisch', 'Technik'])
+    expect(ergebnis.pflichtNachErneut).toEqual(['Rechnerisch', 'Technik', 'Kontierung'])
+    expect(ergebnis.nachEinem).toEqual(['Technik'])
+    expect(ergebnis.nachBeiden).toEqual(['Kontierung'])
+  })
+
+  it('verlangt einen Kommentar -- auch an der Engine, nicht nur in der Oberflaeche', async () => {
+    await expect(
+      alsAnna(async (c) => {
+        const { definitionId, stufenIds } = await definitionAnlegen(c, [
+          { bezeichnung: 'Sachlich' },
+          { bezeichnung: 'Rechnerisch' },
+        ])
+        const wurzel = await knotenAnlegen(c, definitionId, null, 0, 'nacheinander')
+        for (const [i, s] of stufenIds.entries()) await knotenAnlegen(c, definitionId, wurzel, i, 'stufe', s)
+        await statusSetzen(c, definitionId, 'aktiv')
+        await statusSetzen(c, DEFINITION_SEED, 'abgeloest')
+        const beleg = await belegAnlegen(c, 1200)
+        const lauf = await laufStarten(c as never, beleg)
+        await stempeln(c as never, { laufId: lauf!.laufId, stufeId: stufenIds[0], benutzerId: ANNA, entscheidung: 'freigabe' })
+        await stempeln(c as never, { laufId: lauf!.laufId, stufeId: stufenIds[1], benutzerId: ANNA, entscheidung: 'rueckgabe', kommentar: '  ' })
+      }),
+    ).rejects.toThrow(/Kommentar/)
   })
 })

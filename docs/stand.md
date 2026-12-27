@@ -8,8 +8,8 @@ vorhanden ist. Das *Warum* steht in [konzept.md](konzept.md) und den
 [Architekturentscheidungen](adr/), das *Wie bediene ich es* im
 [Handbuch](handbuch.md).
 
-Auf einen Blick: 88 Tabellen, 213 Policies,
-147 Module, 1227 Testfaelle in 77 Dateien,
+Auf einen Blick: 88 Tabellen, 224 Policies,
+147 Module, 1240 Testfaelle in 78 Dateien,
 12 Architekturentscheidungen, 3 markierte offene Stellen.
 
 ## Befehle
@@ -676,6 +676,12 @@ Policies: 4
 Anmeldung ueber das Token des Wirts (ADR 0012, Punkt 5; ADR 0004 fuer die
 
 
+### `supabase/migrations/20261227100000_leckwege_ablage.sql`
+
+Leckwege an der Ablage vorbei schliessen (docs/bereiche-und-workflow.md,
+
+Policies: 11
+
 ## Module
 
 | Datei | Aufgabe |
@@ -854,7 +860,7 @@ Anmeldung ueber das Token des Wirts (ADR 0012, Punkt 5; ADR 0004 fuer die
 | [`tests/eingang-abschluss.test.ts`](../tests/eingang-abschluss.test.ts) | 11 | Abschluss des Posteingangs, Die Einstellung |
 | [`tests/eingang.test.ts`](../tests/eingang.test.ts) | 24 | Überwachter Ordner, Mail: was aus einer Nachricht wird, Mail als Quelle, Mail als Schriftverkehr, Mehrere Quellen, Mandantengrenze, Eigene Quellenart |
 | [`tests/einsicht.test.ts`](../tests/einsicht.test.ts) | 43 | Token, Der Ablauf ist hart, Mietersicht -- gerechnet, nicht freigegeben, Eigentuemer und Beirat, Was nie nach draussen geht, Der Umfang wird je Aufruf geprueft, Die Datei selbst, Zugriffsprotokoll, Die Grenze im Haus, Rechte, Link per Mail |
-| [`tests/engine.test.ts`](../tests/engine.test.ts) | 22 | Kontext, Lauf, Betragsgrenze, Paralleler Block, Verzweigung, Systemaktion, Sperre vor der Zahlung, Simulation, Auswahl des Ablaufs |
+| [`tests/engine.test.ts`](../tests/engine.test.ts) | 28 | Kontext, Lauf, Betragsgrenze, Paralleler Block, Verzweigung, Systemaktion, Sperre vor der Zahlung, Simulation, Auswahl des Ablaufs, Entfallene Stufe mitten in der Kette, Rueckgabe, Entfallene Stufe im parallelen Block, Rueckgabe aus einem parallelen Zweig |
 | [`tests/erklaerung.test.ts`](../tests/erklaerung.test.ts) | 7 | Gelesene Gruende, Abgeleitete Gruende, Mandantentrennung |
 | [`tests/eskalation.test.ts`](../tests/eskalation.test.ts) | 5 | Eskalation |
 | [`tests/export.test.ts`](../tests/export.test.ts) | 14 | Archivoriginal, Beleg mit Stempeln, Stempel ohne Platz auf der Seite, Schwaerzung, Wasserzeichen, Mandantengrenze, Ohne Datei |
@@ -874,6 +880,7 @@ Anmeldung ueber das Token des Wirts (ADR 0012, Punkt 5; ADR 0004 fuer die
 | [`tests/kontierungsvorschlag.test.ts`](../tests/kontierungsvorschlag.test.ts) | 11 | Vorschlag, Lernen, Mandantentrennung, Uebernehmen tut, was der Vorschlag sagt |
 | [`tests/kreditor-vorschlag.test.ts`](../tests/kreditor-vorschlag.test.ts) | 5 | Vorschlag aus der Aufbereitung, Entscheidung |
 | [`tests/layer.test.ts`](../tests/layer.test.ts) | 27 | Layer von Hand, Ausblenden, Mandantengrenze, Stempel-Layer, Einsicht, Was nach draussen geht |
+| [`tests/leckwege.test.ts`](../tests/leckwege.test.ts) | 7 | Layer, Aufgaben, Ausgangsbuch, Fehlerkorb, Kreditorvorschlag, Loeschliste und endgueltiges Loeschen, Externe Einsicht |
 | [`tests/lernen.test.ts`](../tests/lernen.test.ts) | 15 | Normalisieren, Kandidaten aus dem Text, Zuordnung aus gelernten Merkmalen, Mandantengrenze, Korrektur, Nachlauf |
 | [`tests/loeschen.test.ts`](../tests/loeschen.test.ts) | 21 | Wann geloescht werden darf, Die Ausnahme reicht nicht weiter, als sie soll, Das Loeschprotokoll, Die Dateien werden abgeraeumt, Die Kandidatenliste |
 | [`tests/mahnung.test.ts`](../tests/mahnung.test.ts) | 8 | Mahnung ohne Rechnung, Mahnung zu einer laufenden Rechnung, Mahnung zu einer erledigten Rechnung, Mahnung zu einer Rechnung in Klaerung, Verkettung |

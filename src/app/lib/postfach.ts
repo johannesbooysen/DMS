@@ -16,7 +16,7 @@ import { musterLernen } from '@/kontierung/vorschlag'
 import { UebergabeNichtMoeglich, zahlungUebergeben } from '@/zahlung'
 import { postablage } from '@/app/lib/zahlungsmittel'
 import { ABLAGE } from '@/app/lib/belege'
-import { type Stempelplatz, stempeln } from '@/workflow/engine'
+import { type Stempelplatz, stempeln, vorigeMenschlicheStufe } from '@/workflow/engine'
 import { gestaltungLesen, textZusammensetzen, type Gestaltung } from '@/layer/gestaltung'
 
 export interface Postfachzeile {
@@ -436,6 +436,18 @@ export async function stempelSetzen(
          values ($1, 'Rueckfrage', $2, dms.mein_benutzer(), dms.mein_benutzer(), $3, $4)`,
         [aufgabe.dokument_id, kommentar, aufgabe.stufe_id, eingabe.wiedervorlageAm],
       )
+    }
+
+    if (gewaehlt.entscheidung === 'rueckgabe') {
+      // Eine Rueckgabe ohne Grund laesst die vorige Stufe raten, was sie
+      // anders entscheiden soll. Und an der ersten Stufe gibt es nichts,
+      // wohin sie geht -- dort bleiben Klaerung und Ablehnung.
+      if (kommentar === '') {
+        throw new StempelAbgelehnt('Eine Rückgabe braucht einen Kommentar: Was soll die vorige Stufe anders entscheiden?')
+      }
+      if ((await vorigeMenschlicheStufe(c, aufgabe.lauf_id, aufgabe.stufe_id)) === null) {
+        throw new StempelAbgelehnt('An der ersten Stufe gibt es keine Rückgabe. Zur Klärung geben oder ablehnen.')
+      }
     }
 
     await stempeln(c, {

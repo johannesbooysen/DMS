@@ -1074,6 +1074,12 @@ belegt.
 - veraendert dabei nichts
 - folgt der Kategorie, nicht der hoechsten Fassung
 - faellt ohne Angabe auf die bisherige Regel zurueck
+- rueckt nach einer entfallenen Stufe weiter, statt den Lauf anzuhalten
+- geht an die vorige menschliche Stufe zurueck, und alles danach beginnt neu
+- wird an der ersten Stufe abgewiesen -- es gibt nichts, wohin sie zurueckgeht
+- schliesst den Lauf nicht, bevor das Geschwister entschieden hat
+- geht vor den Block zurueck, und beide Zweige werden neu gefragt
+- verlangt einen Kommentar -- auch an der Engine, nicht nur in der Oberflaeche
 
 ### [`tests/erklaerung.test.ts`](../tests/erklaerung.test.ts)
 
@@ -1402,6 +1408,16 @@ belegt.
 - laesst ausdruecklich freigegebene Notizen hinaus
 - laesst Schwaerzungen immer hinaus
 - laesst Stempel hinaus
+
+### [`tests/leckwege.test.ts`](../tests/leckwege.test.ts)
+
+- sind nur sichtbar, wer den Beleg sieht -- auch bei einem Beleg ohne Objekt
+- verschwinden mit der Einschraenkung des Belegs -- fuer alle
+- lassen sich ohne Sicht auf den Beleg weder anlegen noch aendern
+- sind ohne Sicht auf den Beleg weder sichtbar noch gezaehlt, auch wenn sie mir zugewiesen sind
+- zeigen nichts zu einem Beleg, den ich nicht sehe
+- kennen nur Belege aus Ablagen, die der Loeschende sieht
+- reicht keine Belege hinaus, die der Gewaehrende selbst nicht sieht
 
 ### [`tests/lernen.test.ts`](../tests/lernen.test.ts)
 

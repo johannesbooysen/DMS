@@ -2,6 +2,8 @@
 
 Stand: 30. August 2026 · angenommen
 
+**Ergänzt:** 2026-12-27 — Die Entscheidung `rueckgabe` hat seither eine Bedeutung: zurück an die zuletzt erledigte menschliche Stufe, dieselbe Aufgabe öffnet sich wieder, alles Offene entfällt und entsteht nach der erneuten Entscheidung neu; kein frei wählbares Ziel (der Stempel trägt die Entscheidung, nicht das Ziel, siehe oben). Eine Stufe außerhalb ihrer Betragsgrenze entfällt sichtbar **und** der Lauf rückt sofort weiter — vorher blieb er stehen. Beides aus dem Bericht docs/bereiche-und-workflow.md, Vorschlag 2.
+
 ## Kontext
 
 Die Anforderung lautet: Der Ablauf soll vollständig dynamisch sein — änderbar,

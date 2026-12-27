@@ -249,6 +249,7 @@ async function aufgabenAnlegen(
   wurzel: Knoten,
   blaetter: Knoten[],
   kontext: Kontext,
+  behandelt: Set<string> = new Set(),
 ): Promise<string[]> {
   const angelegt: string[] = []
 
@@ -267,12 +268,43 @@ async function aufgabenAnlegen(
     return zahlungsziel
   }
 
+  /*
+   * Zwei Durchgaenge: Erst bekommt **jedes** Blatt seine Aufgabe -- offen,
+   * erledigt (Systemaktion) oder entfallen (Betragsgrenze) --, dann erst
+   * ruecken die Stufen vor, die niemand stempelt. Wuerde eine entfallene
+   * Stufe sofort vorruecken, saehe `abschlussPruefer` ihr paralleles
+   * Geschwister noch ohne Aufgabe, hielte den Block fuer durch und schloesse
+   * den Lauf -- der Beleg waere archiviert, bevor die Technik ihn gesehen
+   * hat, und ihre Aufgabe stuende trotzdem im Postfach (vom Reviewer
+   * gefunden). `behandelt` sammelt die Stufen dieses Durchgangs, damit zwei
+   * Geschwister, die beide vorruecken, die Folgestufe nicht zweimal oeffnen.
+   */
+  const nachruecken: Knoten[] = []
+
   for (const blatt of blaetter) {
     const stufe = blatt.stufe
     if (stufe === null) continue
+    behandelt.add(stufe.id)
 
-    const gilt = stufeGiltFuer(stufe, kontext)
-    const faelligAus = gilt && stufe.faelligAus === 'zahlungsziel' ? await zahlungszielLaden() : null
+    /*
+     * Eine Stufe ausserhalb ihrer Betragsgrenze entfaellt sichtbar -- und
+     * der Lauf rueckt weiter, wie nach einer Systemaktion. Bis hierher wurde
+     * nur vermerkt: Bei Sachlich -> GL ab 5.000 EUR -> Kontierung und einem
+     * Betrag darunter blieb der Lauf nach "Sachlich" ohne offene Aufgabe
+     * stehen, waehrend die Simulation die richtige Kette zeigte
+     * (docs/bereiche-und-workflow.md; der Test dazu steht in engine.test).
+     */
+    if (!stufeGiltFuer(stufe, kontext)) {
+      await c.query(
+        `insert into aufgabe (lauf_id, stufe_id, status, erledigt_am)
+         values ($1, $2, 'entfallen', now())`,
+        [laufId, stufe.id],
+      )
+      nachruecken.push(blatt)
+      continue
+    }
+
+    const faelligAus = stufe.faelligAus === 'zahlungsziel' ? await zahlungszielLaden() : null
 
     /*
      * Eine Systemaktion stempelt niemand: Die Aufgabe entsteht gleich als
@@ -282,39 +314,40 @@ async function aufgabenAnlegen(
      * Stempelkette: Die Kette haelt Entscheidungen von Menschen fest, und
      * der Nachweis der Aktion ist der Ausgang selbst.
      */
-    if (gilt && stufe.stufentyp === 'systemaktion') {
+    if (stufe.stufentyp === 'systemaktion') {
       await c.query(
         `insert into aufgabe (lauf_id, stufe_id, status, erledigt_am)
          values ($1, $2, 'erledigt', now())`,
         [laufId, stufe.id],
       )
       await systemaktionAusfuehren(c, dokumentId, stufe)
-      const folge = await vorruecken(c, laufId, dokumentId, wurzel, blatt, kontext)
-      angelegt.push(...folge.neueAufgaben)
+      nachruecken.push(blatt)
       continue
     }
 
-    const zustaendig = gilt ? await zustaendigkeitAufloesen(c, blatt, dokumentId) : LEER
-    const traeger = gilt
-      ? await vertretungAnwenden(c, zustaendig, dokumentId, stufe.stufentyp)
-      : zustaendig
+    const zustaendig = await zustaendigkeitAufloesen(c, blatt, dokumentId)
+    const traeger = await vertretungAnwenden(c, zustaendig, dokumentId, stufe.stufentyp)
 
     const { rows } = await c.query<{ id: string }>(
       `insert into aufgabe (lauf_id, stufe_id, zugewiesen_benutzer, zugewiesen_gruppe,
-                            zugewiesen_rolle, wegen_delegation, faellig_am, status,
-                            erledigt_am)
+                            zugewiesen_rolle, wegen_delegation, faellig_am, status)
        values ($1, $2, $3, $4, $5, $6,
-               coalesce($9::date::timestamptz,
+               coalesce($8::date::timestamptz,
                         case when $7::integer is null then null
                              else now() + ($7::integer * interval '1 hour') end),
-               $8, case when $8 = 'entfallen' then now() else null end)
+               'offen')
        returning id`,
       [laufId, stufe.id, traeger.benutzerId, traeger.gruppeId, traeger.rolleId,
-       traeger.delegationId ?? null,
-       gilt ? stufe.slaStunden : null, gilt ? 'offen' : 'entfallen', faelligAus],
+       traeger.delegationId ?? null, stufe.slaStunden, faelligAus],
     )
     const id = rows[0]?.id
     if (id !== undefined) angelegt.push(id)
+  }
+
+  for (const blatt of nachruecken) {
+    const folge = await vorruecken(c, laufId, dokumentId, wurzel, blatt, kontext, behandelt)
+    angelegt.push(...folge.neueAufgaben)
+    if (folge.laufAbgeschlossen) break
   }
 
   return angelegt
@@ -333,6 +366,7 @@ async function vorruecken(
   wurzel: Knoten,
   blatt: Knoten,
   kontext: Kontext,
+  behandelt: Set<string> = new Set(),
 ): Promise<Stempelergebnis> {
   const stand = await standLaden(c, laufId)
   const weiter = naechsteBlaetter(blatt, kontext, abschlussPruefer(stand.erledigt, stand.begonnen))
@@ -360,7 +394,12 @@ async function vorruecken(
     return { laufAbgeschlossen: false, neueAufgaben: [] }
   }
 
-  const neueAufgaben = await aufgabenAnlegen(c, laufId, dokumentId, wurzel, weiter, kontext)
+  // Was ein Geschwister in diesem Durchgang schon geoeffnet hat, oeffnet das
+  // naechste nicht noch einmal (siehe aufgabenAnlegen).
+  const neu = weiter.filter((b) => b.stufe !== null && !behandelt.has(b.stufe.id))
+  if (neu.length === 0) return { laufAbgeschlossen: false, neueAufgaben: [] }
+
+  const neueAufgaben = await aufgabenAnlegen(c, laufId, dokumentId, wurzel, neu, kontext, behandelt)
 
   // Eine Systemaktion unter den naechsten Blaettern kann den Lauf schon
   // geschlossen haben (sie rueckt selbst vor, bis zum Ende). Dann gibt es
@@ -371,10 +410,21 @@ async function vorruecken(
   )
   if (laufstand[0]?.status === 'abgeschlossen') return { laufAbgeschlossen: true, neueAufgaben }
 
-  await c.query(`update dokument_lauf set aktuelle_stufe_id = $2 where id = $1`, [
-    laufId,
-    weiter[0]?.stufe?.id ?? null,
-  ])
+  // Die aktuelle Stufe ist die erste, an der noch jemand entscheiden muss --
+  // nicht das erste der naechsten Blaetter: Das kann eine entfallene Stufe
+  // oder eine Systemaktion sein, die eben selbst weitergerueckt ist. "Erste"
+  // nach `prozessstufe.reihenfolge` ist eine Konvention fuer den Cache (bei
+  // parallelen Zweigen gibt es keine eine aktuelle Stufe); der Belegweg
+  // liest die Wahrheit aus `aufgabe`.
+  await c.query(
+    `update dokument_lauf
+        set aktuelle_stufe_id = (select a.stufe_id from aufgabe a
+                                   join prozessstufe s on s.id = a.stufe_id
+                                  where a.lauf_id = $1 and a.status in ('offen','in_arbeit')
+                                  order by s.reihenfolge limit 1)
+      where id = $1`,
+    [laufId],
+  )
   return { laufAbgeschlossen: false, neueAufgaben }
 }
 
@@ -440,10 +490,17 @@ async function standLaden(
   )
   const erledigt = new Set<string>()
   const begonnen = new Set<string>()
+  const offen = new Set<string>()
   for (const z of rows) {
     begonnen.add(z.stufe_id)
-    if (z.status === 'erledigt' || z.status === 'entfallen') erledigt.add(z.stufe_id)
+    if (z.status === 'offen' || z.status === 'in_arbeit') offen.add(z.stufe_id)
+    else erledigt.add(z.stufe_id)
   }
+  // Eine Stufe kann mehrere Aufgaben haben -- nach einer Rueckgabe liegt
+  // neben der entfallenen eine neue offene. Durch ist sie erst, wenn keine
+  // mehr offen ist; die Reihenfolge der Zeilen traegt das nicht, weil
+  // `now()` innerhalb einer Transaktion stillsteht.
+  for (const s of offen) erledigt.delete(s)
   return { erledigt, begonnen }
 }
 
@@ -643,6 +700,56 @@ export async function stempeln(
     [vorgang.laufId],
   )
 
+  /*
+   * Die Rueckgabe: zurueck an die unmittelbar vorige menschliche Stufe.
+   *
+   * Bis hierher war `rueckgabe` eine erlaubte Entscheidung ohne Behandlung --
+   * sie erledigte die Aufgabe und rueckte **vor**, wie eine Freigabe (gefunden
+   * im Bericht docs/bereiche-und-workflow.md). Jetzt: Alles, was offen ist,
+   * entfaellt -- auch parallele Zweige, sie entstehen nach der erneuten
+   * Entscheidung neu, wie beim ersten Mal. Die vorige Stufe oeffnet sich
+   * wieder, dieselbe Aufgabe, derselbe Traeger (auch ein eskalierter), mit
+   * frischer Frist -- dieselbe Bauart wie bei einer verfallenen Freigabe
+   * (dms.freigaben_nachpruefen). Kein frei waehlbares Ziel: Der Stempel
+   * traegt die Entscheidung, nicht das Ziel. Das Ziel muss die
+   * zurueckgebende Stufe durch blosses Vorruecken wieder erreichen -- aus
+   * einem parallelen Zweig geht es deshalb **vor den Block**, nicht zum
+   * Geschwister: Das Geschwister rueckt nach seiner erneuten Freigabe am
+   * Block vorbei, und der zurueckgebende Zweig wuerde nie wieder gefragt
+   * (vom Reviewer gefunden). An der ersten Stufe gibt es keine Rueckgabe,
+   * und ohne Kommentar keine; stempelSetzen sagt beides dem Menschen vorher
+   * als Satz, hier ist die Grenze.
+   */
+  if (vorgang.entscheidung === 'rueckgabe') {
+    if ((vorgang.kommentar ?? '').trim() === '') {
+      throw new Error('Eine Rueckgabe braucht einen Kommentar.')
+    }
+    const ziel = await vorigeMenschlicheStufe(c, vorgang.laufId, vorgang.stufeId)
+    if (ziel === null) {
+      throw new Error('Es gibt keine vorige Stufe, an die zurueckgegeben werden kann.')
+    }
+    await c.query(
+      `update aufgabe set status = 'entfallen', erledigt_am = now()
+        where lauf_id = $1 and status in ('offen','in_arbeit')`,
+      [vorgang.laufId],
+    )
+    await c.query(
+      `update aufgabe a
+          set status = 'offen', erledigt_am = null, uebernommen_von = null, uebernommen_am = null,
+              faellig_am = case when s.faellig_aus = 'zahlungsziel' then a.faellig_am
+                                when s.sla_stunden is null then null
+                                else now() + (s.sla_stunden * interval '1 hour') end
+         from prozessstufe s
+        where a.id = $2 and a.lauf_id = $1 and s.id = a.stufe_id`,
+      [vorgang.laufId, ziel.aufgabeId],
+    )
+    await c.query(
+      `update dokument_lauf set aktuelle_stufe_id = $2, status = 'laufend' where id = $1`,
+      [vorgang.laufId, ziel.stufeId],
+    )
+    return { laufAbgeschlossen: false, neueAufgaben: [ziel.aufgabeId] }
+  }
+
   await c.query(
     `update aufgabe set status = 'erledigt', erledigt_am = now()
       where lauf_id = $1 and stufe_id = $2 and status in ('offen','in_arbeit')`,
@@ -660,6 +767,63 @@ export async function stempeln(
 }
 
 /**
+ * Die Stufe, an die eine Rueckgabe geht: die zuletzt erledigte menschliche
+ * Stufe dieses Laufs ausser der eigenen, von der aus die zurueckgebende
+ * Stufe durch blosses Vorruecken wieder erreicht wird. Systemaktionen
+ * entscheiden nichts und bekommen deshalb nichts zurueck; ein paralleles
+ * Geschwister kommt nicht in Frage, weil der Weg von ihm am Block vorbei
+ * fuehrt -- dann geht es eine Stufe weiter zurueck, vor den Block.
+ * `null` an der ersten Stufe.
+ */
+export async function vorigeMenschlicheStufe(
+  c: PoolClient,
+  laufId: string,
+  stufeId: string,
+): Promise<{ aufgabeId: string; stufeId: string } | null> {
+  const { rows: laufZeilen } = await c.query<{ dokument_id: string; definition_id: string }>(
+    'select dokument_id, definition_id from dokument_lauf where id = $1',
+    [laufId],
+  )
+  const lauf = laufZeilen[0]
+  if (lauf === undefined) return null
+  const wurzel = await baumLaden(c, lauf.definition_id)
+  if (wurzel === null) return null
+  const kontext = await kontextLaden(c, lauf.dokument_id)
+
+  const { rows } = await c.query<{ id: string; stufe_id: string }>(
+    `select a.id, a.stufe_id
+       from aufgabe a join prozessstufe s on s.id = a.stufe_id
+      where a.lauf_id = $1 and a.stufe_id <> $2
+        and a.status = 'erledigt' and s.stufentyp <> 'systemaktion'
+      order by a.erledigt_am desc nulls last, s.reihenfolge desc`,
+    [laufId, stufeId],
+  )
+  for (const z of rows) {
+    if (erreichtWieder(wurzel, z.stufe_id, stufeId, kontext)) {
+      return { aufgabeId: z.id, stufeId: z.stufe_id }
+    }
+  }
+  return null
+}
+
+/**
+ * Erreicht der Lauf von `vonStufe` aus `zuStufe` durch blosses Vorruecken?
+ * Dieselbe Wanderung wie `vorruecken`, nur ohne Aufgaben -- jeder Block gilt
+ * als durch. Verzweigungen folgen dem echten Kontext des Belegs.
+ */
+function erreichtWieder(wurzel: Knoten, vonStufe: string, zuStufe: string, kontext: Kontext): boolean {
+  let front = alleBlaetter(wurzel).filter((b) => b.stufe?.id === vonStufe)
+  const gesehen = new Set<string>(front.map((b) => b.id))
+  while (front.length > 0) {
+    const naechste = front.flatMap((b) => naechsteBlaetter(b, kontext, () => true))
+    if (naechste.some((b) => b.stufe?.id === zuStufe)) return true
+    front = naechste.filter((b) => !gesehen.has(b.id))
+    for (const b of front) gesehen.add(b.id)
+  }
+  return false
+}
+
+/**
  * Harte Sperre vor der Zahlung: jede Pflichtstufe braucht einen gültigen
  * Stempel (Konzept 8.2). Liefert die Bezeichnungen der Stufen, die fehlen —
  * leer heißt zahlbar.
@@ -668,15 +832,12 @@ export async function fehlendePflichtstempel(
   c: PoolClient,
   laufId: string,
 ): Promise<string[]> {
+  // Eine Regel, eine Stelle: dms.pflichtstufen_offen traegt auch die
+  // Zahlungssperre (Migration 20261227100000). Offen schlaegt erledigt, und
+  // `entfallen` zaehlt nur als durch, wenn die Stufe fuer den Betrag nicht
+  // gilt -- eine Stufe, die zurueckgegeben hat, ist nicht durch.
   const { rows } = await c.query<{ bezeichnung: string }>(
-    `select s.bezeichnung
-       from dokument_lauf l
-       join prozessstufe s on s.definition_id = l.definition_id
-       left join aufgabe a on a.lauf_id = l.id and a.stufe_id = s.id
-      where l.id = $1
-        and s.pflicht
-        and (a.id is null or a.status not in ('erledigt','entfallen'))
-      order by s.reihenfolge`,
+    'select bezeichnung from dms.pflichtstufen_offen($1)',
     [laufId],
   )
   return rows.map((r) => r.bezeichnung)

@@ -261,6 +261,7 @@ Gespräch. Wer sie kennt, kann Tabellennamen lesen.
 | **Aufgabe** | Was in einem Postfach erscheint. Alle drei Postfächer sind nur Sichten darauf. |
 | **Stempel** | Eine getroffene Entscheidung, festgehalten als Ereignis. Sagt *nicht*, wohin der Beleg als Nächstes geht. |
 | **Klärung** | Beleg wird geparkt, mit Pflichtkommentar und Wiedervorlagedatum. Die Stempel bleiben gültig. Beendet wird sie durch den nächsten Stempel an derselben Stufe; der Kommentar dazu ist das Ergebnis. |
+| **Rückgabe** | Zurück an die vorige Stufe, mit Pflichtkommentar: „Bitte noch einmal entscheiden.“ Die vorige Aufgabe öffnet sich wieder bei derselben Person, mit frischer Frist; alles, was danach offen war, entfällt und entsteht nach der erneuten Entscheidung neu. Aus einem parallelen Zweig geht es vor den Block zurück, nicht zum Nachbarzweig — danach werden beide Zweige neu gefragt. An der ersten Stufe gibt es keine Rückgabe — dort bleiben Klärung und Ablehnung. |
 | **Kontierung** | Aufteilung des Betrags auf Konten, zeilenweise, mit Umlagefähigkeit je Zeile. |
 | **Ampel** | Zwei Werte: wie sicher wurde gelesen (Extraktion), und wie plausibel ist das Ergebnis. Der schlechtere gewinnt. |
 | **Rolle** | Bündel von Rechten, einem Benutzer je Objekt oder mandantenweit zugewiesen. Mehrere Rollen ergänzen sich; eine Rolle entzieht nie ein Recht. |
