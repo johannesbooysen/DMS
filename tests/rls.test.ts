@@ -18,6 +18,7 @@ import { Client } from 'pg'
 
 const ANNA = '20000000-0000-0000-0000-000000000001'
 const BERND = '20000000-0000-0000-0000-000000000002'
+const ADMIN = '20000000-0000-0000-0000-000000000006'
 const CLARA = '20000000-0000-0000-0000-000000000003'
 const DORIS = '20000000-0000-0000-0000-000000000004'
 
@@ -281,6 +282,13 @@ async function eigenerLauf(c: Client): Promise<string> {
      returning id`,
     [dok[0].id, STUFE_SACHLICH],
   )
+  // Seit ADR 0013 prueft die Datenbank beim Stempeln, dass an der Stufe eine
+  // Aufgabe offen ist -- der Lauf bekommt deshalb seine Aufgabe wie im Betrieb.
+  await c.query(
+    `insert into aufgabe (lauf_id, stufe_id, zugewiesen_benutzer, status)
+     values ($1, $2, $3, 'offen')`,
+    [rows[0].id, STUFE_SACHLICH, ANNA],
+  )
   return rows[0].id
 }
 
@@ -317,9 +325,9 @@ describe('Stempelereignisse', () => {
     const ergebnis = await alsBenutzer(ANNA, async (c) => {
       const LAUF = await eigenerLauf(c)
       await c.query(
-        `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, entscheidung)
-         values ($1, $2, $3, 'freigabe')`,
-        [LAUF, STUFE_SACHLICH, ANNA],
+        `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, stempeltyp_id, entscheidung)
+         values ($1, $2, $3, $4, 'freigabe')`,
+        [LAUF, STUFE_SACHLICH, ANNA, STEMPEL_SACHLICH],
       )
       const geaendert = await c.query(
         `update stempel_ereignis set kommentar = 'nachtraeglich' where lauf_id = $1`,
@@ -339,9 +347,9 @@ describe('Stempelereignisse', () => {
     const ergebnis = await alsBenutzer(ANNA, async (c) => {
       const LAUF = await eigenerLauf(c)
       await c.query(
-        `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, entscheidung)
-         values ($1, $2, $3, 'freigabe')`,
-        [LAUF, STUFE_SACHLICH, ANNA],
+        `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, stempeltyp_id, entscheidung)
+         values ($1, $2, $3, $4, 'freigabe')`,
+        [LAUF, STUFE_SACHLICH, ANNA, STEMPEL_SACHLICH],
       )
       const geloescht = await c.query('delete from stempel_ereignis where lauf_id = $1', [LAUF])
       const { rowCount } = await c.query('select 1 from stempel_ereignis where lauf_id = $1', [
@@ -358,9 +366,9 @@ describe('Stempelereignisse', () => {
       alsBenutzer(ANNA, async (c) => {
         const LAUF = await eigenerLauf(c)
         await c.query(
-          `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, entscheidung)
-           values ($1, $2, $3, 'freigabe')`,
-          [LAUF, STUFE_SACHLICH, ANNA],
+          `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, stempeltyp_id, entscheidung)
+           values ($1, $2, $3, $4, 'freigabe')`,
+          [LAUF, STUFE_SACHLICH, ANNA, STEMPEL_SACHLICH],
         )
         // Als Tabelleneigentuemer -- die RLS filtert hier nichts mehr weg.
         await c.query('reset role')
@@ -375,9 +383,9 @@ describe('Stempelereignisse', () => {
       alsBenutzer(ANNA, async (c) => {
         const LAUF = await eigenerLauf(c)
         await c.query(
-          `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, entscheidung)
-           values ($1, $2, $3, 'freigabe')`,
-          [LAUF, STUFE_SACHLICH, ANNA],
+          `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, stempeltyp_id, entscheidung)
+           values ($1, $2, $3, $4, 'freigabe')`,
+          [LAUF, STUFE_SACHLICH, ANNA, STEMPEL_SACHLICH],
         )
         await c.query('reset role')
         await c.query('delete from stempel_ereignis where lauf_id = $1', [LAUF])
@@ -390,9 +398,9 @@ describe('Stempelereignisse', () => {
       alsBenutzer(ANNA, async (c) => {
         const LAUF = await eigenerLauf(c)
         await c.query(
-          `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, entscheidung)
-           values ($1, $2, $3, 'freigabe')`,
-          [LAUF, STUFE_SACHLICH, BERND],
+          `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, stempeltyp_id, entscheidung)
+           values ($1, $2, $3, $4, 'freigabe')`,
+          [LAUF, STUFE_SACHLICH, ADMIN, STEMPEL_SACHLICH],
         )
       }),
     ).rejects.toThrow(/row-level security/i)

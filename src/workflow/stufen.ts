@@ -411,3 +411,63 @@ export async function zustaendigkeitsnamen(benutzerId: string): Promise<Map<stri
     return new Map(rows.map((z) => [z.id, z.name]))
   })
 }
+
+/**
+ * Wer an jeder Stufe fuer ein gedachtes Objekt stempeln duerfte (ADR 0013,
+ * Punkt 8). Je Stufe und Stempeltyp: wie viele Zeilen den Typ nennen (null
+ * Zeilen = Rueckfall auf den Traeger) und welche Personen eine Zeile
+ * oeffnet. Reine Leseanzeige aus `dms.stufe_stempler`; die Grenze bleibt
+ * die Prueffunktion beim Stempeln.
+ */
+export interface Stempler {
+  zeilen: number
+  personen: string[]
+  /** Zeilen mit Traeger Spezialgebiet: Das Spezialgebiet steht am Beleg, die Simulation kennt keinen. */
+  amBeleg: number
+}
+
+export async function stemplerJeStufe(
+  benutzerId: string,
+  definitionId: string,
+  objektId: string | null,
+  belegart: string,
+  ablageId: string | null,
+): Promise<Map<string, Map<string, Stempler>>> {
+  return alsBenutzer(benutzerId, async (c) => {
+    const { rows } = await c.query<{ stufe_id: string; stempeltyp_id: string; zeilen: number; personen: string[]; am_beleg: number }>(
+      `select s.id as stufe_id, w.stempeltyp_id, w.zeilen, w.personen, w.am_beleg
+         from prozessstufe s
+         cross join lateral dms.stufe_stempler(s.id, $2, $3, $4) w
+        where s.definition_id = $1`,
+      [definitionId, objektId, belegart, ablageId],
+    )
+    const karte = new Map<string, Map<string, Stempler>>()
+    for (const z of rows) {
+      const je = karte.get(z.stufe_id) ?? new Map<string, Stempler>()
+      je.set(z.stempeltyp_id, { zeilen: Number(z.zeilen), personen: z.personen ?? [], amBeleg: Number(z.am_beleg) })
+      karte.set(z.stufe_id, je)
+    }
+    return karte
+  })
+}
+
+/** Die Objekte des Hauses fuer die Auswahl des Probeobjekts. */
+export async function probeobjekte(benutzerId: string): Promise<Array<{ id: string; objektnummer: string; bezeichnung: string }>> {
+  return alsBenutzer(benutzerId, async (c) => {
+    const { rows } = await c.query<{ id: string; objektnummer: string; bezeichnung: string }>(
+      'select id, objektnummer, bezeichnung from objekt where aktiv order by objektnummer',
+    )
+    return rows
+  })
+}
+
+/** Das Wort hinter dem Stempel im Baum: wer ihn fuer das Probeobjekt setzen koennte. */
+export function stemplerWort(s: Stempler | undefined): { kurz: string; voll: string } | null {
+  if (s === undefined) return null
+  if (s.zeilen === 0) return { kurz: 'Träger', voll: 'kein Stempelrecht bestimmt — Rückfall auf den Träger der Aufgabe' }
+  const n = s.personen.length
+  const beleg = s.amBeleg > 0 ? ' — dazu, wer für das Spezialgebiet des Belegs zuständig ist' : ''
+  if (n === 0 && s.amBeleg === 0) return { kurz: 'niemand', voll: 'niemand hat ein passendes Stempelrecht' }
+  if (n === 0) return { kurz: 'je Spezialgebiet', voll: 'hängt am Spezialgebiet des Belegs' }
+  return { kurz: `${n} ${n === 1 ? 'Person' : 'Personen'}${s.amBeleg > 0 ? ' +' : ''}`, voll: s.personen.join(', ') + beleg }
+}

@@ -137,7 +137,8 @@ export default async function Stammdaten({
           <>
             Benutzer und Rollen stehen unter{' '}
             <Link href="/stammdaten/benutzer">Benutzer und Rollen</Link> — sie brauchen ein
-            eigenes Recht.
+            eigenes Recht. Wer welchen Stempel setzen darf, unter{' '}
+            <Link href="/stammdaten/stempelrechte">Stempelrechte</Link>.
           </>
         ) : (
           'Benutzer und Rollen brauchen ein eigenes Recht und stehen deshalb nicht hier.'

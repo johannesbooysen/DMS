@@ -24,6 +24,9 @@ import { baumLaden, simulieren } from '../src/workflow/baum'
 const MANDANT = '10000000-0000-0000-0000-000000000001'
 const ANNA = '20000000-0000-0000-0000-000000000001'
 const EVA = '20000000-0000-0000-0000-000000000005'
+const ADMIN = '20000000-0000-0000-0000-000000000006'
+const ROLLE_OBJEKTBEARBEITUNG = '90000000-0000-0000-0000-000000000001'
+const ROLLE_ADMINISTRATION = '90000000-0000-0000-0000-000000000004'
 const OBJEKT_42 = '50000000-0000-0000-0000-000000000042'
 const KREDITOR = '55000000-0000-0000-0000-000000000001'
 const D1 = '70000000-0000-0000-0000-000000000001'
@@ -130,6 +133,25 @@ async function definitionAnlegen(
        s.systemaktion === undefined ? null : JSON.stringify(s.systemaktion)],
     )
     stufenIds.push(rows[0].id)
+    // Jede menschliche Stufe bietet je Entscheidung einen eigenen Probe-
+    // Stempeltyp an: Seit ADR 0013 verlangt die Datenbank an jedem
+    // menschlichen Ereignis einen Typ, der an der Stufe zur Wahl steht, und
+    // ein Stempelrecht dafuer. Objektbearbeitung (Anna, Objekt 42) und
+    // Administration bekommen es -- die Tests pruefen die Engine, nicht die
+    // Rechte (dafuer gibt es stempelrechte.test.ts).
+    if (s.typ !== 'systemaktion') {
+      for (const entscheidung of ['freigabe', 'ablehnung', 'klaerung', 'rueckgabe']) {
+        const { rows: t } = await c.query<{ id: string }>(
+          `insert into stempeltyp (mandant_id, name, kurzcode, entscheidung, farbe)
+           values ($1, $2, $3, $4, '#336699') returning id`,
+          [MANDANT, `Probe ${entscheidung} ${i + 1}`, `P${i + 1}${entscheidung.slice(0, 2)}${Math.random().toString(36).slice(2, 6)}`, entscheidung],
+        )
+        await c.query('insert into prozessstufe_stempeltyp (stufe_id, stempeltyp_id) values ($1, $2)', [rows[0].id, t[0].id])
+        for (const rolle of [ROLLE_OBJEKTBEARBEITUNG, ROLLE_ADMINISTRATION]) {
+          await c.query('insert into stempel_recht (stempeltyp_id, rolle_id) values ($1, $2)', [t[0].id, rolle])
+        }
+      }
+    }
   }
   return { definitionId, stufenIds }
   })
@@ -222,7 +244,10 @@ describe('Lauf', () => {
       const laufId = lauf!.laufId
       const schritte: string[][] = [await offeneAufgaben(c, laufId)]
 
-      // Fuenf Stufen: sachlich, rechnerisch, Freigabe, Kontierung, Zahlung.
+      // Fuenf Stufen: sachlich, rechnerisch, Freigabe, Kontierung, Zahlung --
+      // durch alle stempelt der Admin, der jedes Stempelrecht des Hauses hat
+      // (ADR 0013: Anna duerfte an der Buchhaltungsstufe nicht).
+      await c.query('select set_config($1, $2, true)', ['app.benutzer_id', ADMIN])
       for (let i = 0; i < 6; i++) {
         const offen = await c.query<{ stufe_id: string }>(
           `select stufe_id from aufgabe where lauf_id = $1 and status = 'offen' limit 1`,
@@ -232,7 +257,7 @@ describe('Lauf', () => {
         await stempeln(c as never, {
           laufId,
           stufeId: offen.rows[0].stufe_id,
-          benutzerId: ANNA,
+          benutzerId: ADMIN,
           entscheidung: 'freigabe',
         })
         schritte.push(await offeneAufgaben(c, laufId))
@@ -541,7 +566,11 @@ describe('Systemaktion', () => {
       // Ohne Objekt gibt es keine Objektverantwortliche.
       await c.query('update dokument set objekt_id = null where id = $1', [beleg])
       const lauf = (await laufStarten(c as never, beleg))!
-      await stempeln(c as never, { laufId: lauf.laufId, stufeId: stufenIds[0]!, benutzerId: ANNA, entscheidung: 'freigabe' })
+      // Ohne Objekt reicht Annas Zuweisung (nur Objekt 42) nicht -- der Admin
+      // stempelt, der mandantenweit darf.
+      await c.query('select set_config($1, $2, true)', ['app.benutzer_id', ADMIN])
+      await stempeln(c as never, { laufId: lauf.laufId, stufeId: stufenIds[0]!, benutzerId: ADMIN, entscheidung: 'freigabe' })
+      await c.query('select set_config($1, $2, true)', ['app.benutzer_id', ANNA])
 
       expect(await offeneAufgaben(c, lauf.laufId)).toEqual(['Rechnerisch'])
       const { rows } = await c.query<{ n: string }>('select count(*)::text as n from ausgang where dokument_id = $1', [beleg])
@@ -608,6 +637,8 @@ describe('Sperre vor der Zahlung', () => {
     const fehlend = await alsAnna(async (c) => {
       const beleg = await belegAnlegen(c, 1000)
       const lauf = await laufStarten(c as never, beleg)
+      // Durch den Seed-Workflow stempelt der Admin (siehe oben).
+      await c.query('select set_config($1, $2, true)', ['app.benutzer_id', ADMIN])
       for (let i = 0; i < 6; i++) {
         const offen = await c.query<{ stufe_id: string }>(
           `select stufe_id from aufgabe where lauf_id = $1 and status = 'offen' limit 1`,
@@ -617,7 +648,7 @@ describe('Sperre vor der Zahlung', () => {
         await stempeln(c as never, {
           laufId: lauf!.laufId,
           stufeId: offen.rows[0].stufe_id,
-          benutzerId: ANNA,
+          benutzerId: ADMIN,
           entscheidung: 'freigabe',
         })
       }

@@ -24,6 +24,7 @@ import {
   ablageUmschalten,
 } from '@/stammdaten/ablagen'
 import { paginierungSetzen } from '@/stammdaten/paginierung'
+import { objektStempelrechteSetzen, stempelrechtAnlegen, stempelrechtBeenden } from '@/stammdaten/stempelrechte'
 import { vorschlagUebernehmen, vorschlagVerwerfen, vorschlagZuordnen } from '@/stammdaten/kreditor-vorschlag'
 import { redirect } from 'next/navigation'
 import {
@@ -270,6 +271,17 @@ export async function stempelGestaltungAktion(f: FormData): Promise<void> {
 }
 export async function stempeltypUmschaltenAktion(f: FormData): Promise<void> {
   await versuchen(f, stempeltypUmschalten)
+}
+
+/* Stempelrechte (ADR 0013): anlegen, beenden, Schalter am Objekt. */
+export async function stempelrechtAnlegenAktion(f: FormData): Promise<void> {
+  await versuchen(f, stempelrechtAnlegen)
+}
+export async function stempelrechtBeendenAktion(f: FormData): Promise<void> {
+  await versuchen(f, stempelrechtBeenden)
+}
+export async function objektStempelrechteAktion(f: FormData): Promise<void> {
+  await versuchen(f, objektStempelrechteSetzen)
 }
 /** Die Sammeleinstellung: eine Gestaltung fuer alle Stempeltypen. */
 export async function stempelGestaltungAlleAktion(f: FormData): Promise<void> {

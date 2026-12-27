@@ -343,6 +343,10 @@ eine Absichtserklärung — hier ist sie eine Sperre.
 | `dauerakte_fakten_frist` | `dms` | after insert or update of gueltig_bis | [`20261226100000_dauerakte.sql`](../supabase/migrations/20261226100000_dauerakte.sql) |
 | `anbindung_lauf_unveraenderlich` | `dms` | before update or delete | [`20261226120000_anbindung.sql`](../supabase/migrations/20261226120000_anbindung.sql) |
 | `anbindung_anmeldung_schutz` | `dms` | before insert or update | [`20261226130000_anbindung_anmeldung.sql`](../supabase/migrations/20261226130000_anbindung_anmeldung.sql) |
+| `stempel_recht_vorbereiten` | `stempel_recht` | before insert | [`20261227120000_stempelrechte.sql`](../supabase/migrations/20261227120000_stempelrechte.sql) |
+| `stempel_recht_unveraenderlich` | `stempel_recht` | before update | [`20261227120000_stempelrechte.sql`](../supabase/migrations/20261227120000_stempelrechte.sql) |
+| `objekt_stempelrechte_schutz` | `objekt` | before insert or update of stempelrechte_eigen | [`20261227120000_stempelrechte.sql`](../supabase/migrations/20261227120000_stempelrechte.sql) |
+| `aab_stempel_ereignis_recht` | `stempel_ereignis` | before insert | [`20261227120000_stempelrechte.sql`](../supabase/migrations/20261227120000_stempelrechte.sql) |
 
 ## 4. Zugriffsschutz: die Policies
 
@@ -546,6 +550,8 @@ Tabellen mit Policies (77): `anmelde_ereignis`, `archiv_eintrag`, `aufbewahrungs
 | `paginierung_lesen` | `paginierung` | select | [`20261002100000_eingangsstempel_paginierung.sql`](../supabase/migrations/20261002100000_eingangsstempel_paginierung.sql) |
 | `paginierung_schreiben` | `paginierung` | all | [`20261002100000_eingangsstempel_paginierung.sql`](../supabase/migrations/20261002100000_eingangsstempel_paginierung.sql) |
 | `paginierung_zaehler_lesen` | `paginierung_zaehler` | select | [`20261002100000_eingangsstempel_paginierung.sql`](../supabase/migrations/20261002100000_eingangsstempel_paginierung.sql) |
+| `stempel_recht_anlegen` | `stempel_recht` | insert | [`20261227120000_stempelrechte.sql`](../supabase/migrations/20261227120000_stempelrechte.sql) |
+| `stempel_recht_beenden` | `stempel_recht` | update | [`20261227120000_stempelrechte.sql`](../supabase/migrations/20261227120000_stempelrechte.sql) |
 
 ## 5. Ein- und Ausgang
 
@@ -796,6 +802,7 @@ belegt.
 - haelt ein PDF nicht dafuer
 - schreibt Seitentext, Derivate und Seitenzahl
 - macht den Seitentext volltextdurchsuchbar
+- stellt eine unlesbare Datei nicht still auf laufend, sondern in den Fehlerkorb
 - meldet bei einem Scan ohne Textlayer, dass OCR noetig ist
 - legt die Derivate in der Ablage ab
 
@@ -843,6 +850,7 @@ belegt.
 - ein Wenn/Sonst beschriftet seine Zweige mit ja und sonst und zeigt die Bedingung
 - die viewBox umschliesst alle Kaesten und Linien
 - ein langer Name wird mit Ellipse gekuerzt, der volle Text steht im Titel
+- ein Hinweis hinter dem Stempel (wer ihn setzen koennte) bekommt Platz, der Name wird dafuer gekuerzt
 - mehr als vier Stempel werden zu vier Zeilen und einem "+n weitere"
 - der Workflow Schriftverkehr mit GL-Zweig passt in 1280 Pixel Breite
 - eine Bedingung wird in Worten beschrieben
@@ -957,6 +965,31 @@ belegt.
 - zeigt allen dasselbe -- die Tabelle hat bewusst keinen Mandanten
 - ist der, den der Worker eintraegt
 
+### [`tests/dateiart.test.ts`](../tests/dateiart.test.ts)
+
+- erkennt PDF, Bild, Mail, XML-Rechnung und ZIP an den ersten Bytes
+- laesst sich vom Dateinamen nicht taeuschen -- entschieden wird am Inhalt
+- liefert jede Datei mit Pfad und entpacktem Inhalt, auch ungepackt gespeicherte
+- uebergeht Ordner, Apple-Beiwerk und Punktdateien
+- liest ein Archiv mit Kommentar hinter dem Endsatz
+- weist verschluesselte Eintraege ab, mit Namen
+- weist ein abgeschnittenes Archiv ab, statt zu raten
+- weist ein Archiv mit zu vielen Dateien ab, bevor es eine entpackt
+- liest Archive mit Data Descriptor -- die Groessen kommen aus dem Verzeichnis
+- rechnet den Datenanfang aus dem lokalen Kopf, nicht aus dem Verzeichnis
+- nimmt Namen ohne UTF-8-Flag als latin1 statt als Ersatzzeichen
+- weist eine Zip-Bombe ab, die klein behauptet und gross entpackt -- ohne sie aufzubauen
+- weist zu grosse Eintraege und zu grosse Summen vor dem Entpacken ab
+- weist ZIP64 und fremde Packverfahren mit eigenem Satz ab
+- gibt bei jedem Abschneiden und jedem Zufallsmuell eine Abweisung, nie etwas anderes
+- weist einen Eintrag ab, dessen Inhalt nicht zur angegebenen Groesse passt
+- nimmt ein PDF als eine Einheit mit festem Mime-Typ
+- macht aus einem ZIP mit fuenf PDFs fuenf Einheiten mit Archiv- und Dateinamen
+- traegt einen Pfad mit ../ nur als Anzeigetext weiter
+- weist Bilder und Unbekanntes mit Dateinamen und Grund ab -- auch aus dem Archiv heraus
+- weist ein kaputtes oder leeres Archiv als Ganzes ab
+- nimmt Mail und XML-Rechnung als Einheiten
+
 ### [`tests/dauerakte.test.ts`](../tests/dauerakte.test.ts)
 
 - nimmt den einstufigen Hausstandard und legt die Aufgabe beim Objektverantwortlichen ab
@@ -1000,6 +1033,8 @@ belegt.
 - holt dieselbe Datei nicht zweimal
 - laesst eine Datei liegen, die noch geschrieben wird
 - uebergeht Dateien, die keine Belege sein koennen
+- macht aus einem ZIP im Ordner je Datei einen Beleg -- und holt es nicht zweimal
+- vermerkt an der Quelle, was kein Beleg sein kann -- ohne Dateinamen
 - verschiebt nach dem Aufnehmen, wenn ein Zielordner eingestellt ist
 - laesst die Datei liegen, wenn kein Zielordner eingestellt ist
 - haelt einen fehlenden Ordner in der Quelle fest, nicht im Log
@@ -1205,6 +1240,7 @@ belegt.
 - zeigt einen Beleg ohne Objekt jedem im Mandanten
 - wiederholen reiht neu ein und schliesst den Eintrag
 - manuell macht den Beleg laufend
+- manuell schliesst den Eingang ab -- Paginiernummer auch ohne Aufbereitung
 - verwerfen storniert, statt zu loeschen
 - verlangt fuer das Verwerfen eine Begruendung
 - erledigt einen Eintrag nicht zweimal
@@ -1943,6 +1979,42 @@ belegt.
 - prueft auch ein direktes Update der Lage
 - schreibt Datum mit Uhrzeit auf den Stempel
 - LayerAbgelehnt traegt den Grund der Datenbank
+
+### [`tests/stempelrechte.test.ts`](../tests/stempelrechte.test.ts)
+
+- erlaubt den Stempel, den eine geltende Zeile der eigenen Rolle fuer das Objekt oeffnet
+- weist einen Stempel ab, den keine Zeile fuer diesen Benutzer oeffnet, mit Satz
+- weist einen Stempel ab, der an der Stufe nicht zur Wahl steht
+- verlangt das grobe Recht "stempeln" -- auch vom Traeger der Aufgabe
+- kennt den Notfallzugriff ueber das grobe Recht: wer anderswo stempeln darf, darf es im Notfall auch hier
+- erlaubt dem Traeger der Aufgabe einen Stempeltyp, den keine Zeile nennt -- als Rueckfall
+- verwehrt den Rueckfall, wer die Aufgabe nicht traegt
+- beendet den Rueckfall mit der ersten Zeile, die den Stempeltyp nennt -- auch fuer den Traeger
+- gilt mit Eingrenzung auf eine Ablage nur dort
+- oeffnet fuer Objektzustaendige -- und schliesst, wenn die Zustaendigkeit endet
+- blendet mit dem Schalter am Objekt die Hauszeilen aus; es gelten nur noch Objektzeilen
+- zaehlt eine beendete Zeile nicht mehr -- wohl aber zu dem Zeitpunkt, zu dem sie galt
+- weist ein Stempelereignis ohne Stempelrecht ab, auch bei direktem insert
+- weist ein Stempelereignis ab, wenn die Zeile dazu beendet ist
+- laesst das Systemereignis verfallen ohne Stempelrecht durch
+- leitet die Traegerart aus rolle_id oder gruppe_id ab und weist Achsen aus einem fremden Haus ab
+- aendert eine Zeile nie -- nur gueltig_bis darf einmal von null auf einen Zeitpunkt
+- lehnt doppelte geltende Zeilen ab, erlaubt dieselbe Zeile aber nach dem Beenden erneut
+- laesst nur anlegen, wer Benutzer verwalten darf
+- laesst Objektzeilen nur fuer Objekte in Reichweite der eigenen Zuweisung anlegen
+- loescht unter dms_app nichts -- ein delete trifft null Zeilen, die Zeile bleibt
+- laesst den Schalter am Objekt nur setzen, wer Benutzer verwalten darf
+- zeigt einem fremden Mandanten keine Zeile und keinen Lauf
+- bietet moegliche_stempel genau die Stempel an, fuer die darf_stempeln null liefert -- ueber alle offenen Aufgaben
+- nennt je Stufe und Stempeltyp die Personen, die eine Zeile oeffnet, und null Zeilen fuer den Rueckfall
+- liefert einem fremden Mandanten fuer die Stufe nichts
+- weist eine Entscheidung ab, die nicht die des Stempeltyps ist -- "Zur Klaerung" stempelt keine Freigabe
+- laesst keinen Menschen ein Systemereignis schreiben: verfallen, uebersprungen, ohne Stempeltyp
+- setzt den Zeitpunkt selbst -- ein rueckdatierter Stempel trifft kein beendetes Recht
+- schreibt die Geschichte nicht um: kein rueckdatierter Beginn, kein rueckdatiertes Ende aus einer Sitzung
+- ist kein Orakel: aus einer fremden Sitzung gibt es weder Pruefung noch Rechte noch Traeger eines anderen Hauses
+- laesst den Schalter am Objekt auch beim Anlegen nur setzen, wer Benutzer verwalten darf
+- wandert mit der Objektverantwortung: wechselt der Hauptverantwortliche, wechselt das Recht
 
 ### [`tests/stufen.test.ts`](../tests/stufen.test.ts)
 

@@ -95,7 +95,14 @@ export function Workflowbaum({ layout, kennung }: { layout: Layout; kennung: str
 
         {layout.kaesten.map((k) => (
           <g key={k.id}>
-            <title>{[k.titelVoll, k.angabenVoll].filter(Boolean).join(' · ')}</title>
+            <title>
+              {[
+                [k.titelVoll, k.angabenVoll].filter(Boolean).join(' · '),
+                ...k.stempel
+                  .filter((z) => (z.hinweisVoll ?? null) !== null)
+                  .map((z) => `${z.name}: ${z.hinweisVoll}`),
+              ].join('\n')}
+            </title>
             <rect
               x={k.x}
               y={k.y}
@@ -117,7 +124,9 @@ export function Workflowbaum({ layout, kennung }: { layout: Layout; kennung: str
             </text>
             {k.stempel.map((z, i) => (
               <text key={i} x={k.x + 10} y={k.y + 48 + i * 15 + 4} style={{ fill: 'var(--farbe-text)', fontSize: SCHRIFT.stempel }}>
-                {`▸ ${z.name}${z.aktionen === null ? '' : ` · ${z.aktionen} ${z.aktionen === 1 ? 'Aktion' : 'Aktionen'}`}`}
+                {`▸ ${z.name}${z.aktionen === null ? '' : ` · ${z.aktionen} ${z.aktionen === 1 ? 'Aktion' : 'Aktionen'}`}${
+                  (z.hinweis ?? null) === null ? '' : ` · ${z.hinweis}`
+                }`}
               </text>
             ))}
             {k.weitere > 0 && (

@@ -26,6 +26,7 @@ import {
 
 const MANDANT = '10000000-0000-0000-0000-000000000001'
 const ANNA = '20000000-0000-0000-0000-000000000001'
+const BERND = '20000000-0000-0000-0000-000000000002'
 const DORIS = '20000000-0000-0000-0000-000000000004'
 const OBJEKT_42 = '50000000-0000-0000-0000-000000000042'
 
@@ -325,7 +326,9 @@ describe('Stempel-Layer', () => {
 
   it('setzt den zweiten Stempel auf den zweiten Platz', async () => {
     await stempelnAmBeleg()
-    await alsBenutzer(ANNA, async (c) => {
+    // Die zweite Stufe (Rechnerische Pruefung) traegt die Buchhaltung -- seit
+    // ADR 0013 stempelt dort nur, wer das Recht hat: Bernd, nicht Anna.
+    await alsBenutzer(BERND, async (c) => {
       const { rows } = await c.query<{ id: string; stufe_id: string }>(
         `select l.id, a.stufe_id
            from dokument_lauf l
@@ -337,7 +340,7 @@ describe('Stempel-Layer', () => {
       await stempeln(c, {
         laufId: rows[0].id,
         stufeId: rows[0].stufe_id,
-        benutzerId: ANNA,
+        benutzerId: BERND,
         entscheidung: 'freigabe',
       })
     })
@@ -364,7 +367,10 @@ describe('Stempel-Layer', () => {
     await stempelnAmBeleg()
     expect(await layerLaden(ANNA, dokumentId)).toHaveLength(1)
 
-    await alsBenutzer(ANNA, async (c) => {
+    // 'verfallen' ist ein Systemereignis -- seit ADR 0013 schreibt es kein
+    // Mensch (dms_app) mehr, deshalb hier als Eigentuemer.
+    const c = await verbindungspool().connect()
+    try {
       const { rows } = await c.query<{ id: string; stufe_id: string | null }>(
         `select e.lauf_id as id, e.stufe_id from stempel_ereignis e
            join dokument_lauf l on l.id = e.lauf_id
@@ -376,7 +382,9 @@ describe('Stempel-Layer', () => {
          values ($1, $2, $3, 'verfallen', 'test')`,
         [rows[0].id, rows[0].stufe_id, ANNA],
       )
-    })
+    } finally {
+      c.release()
+    }
 
     // Ein Beleg mit Stempeln, von denen einer nicht mehr gilt, muss beim
     // Ansehen als solcher erkennbar sein.

@@ -217,6 +217,41 @@ export interface Stempelknopf {
   gestaltung: Gestaltung
   /** Der Text, wie ihn der Trigger setzen wird: heutiges Datum, Name des Handelnden. */
   vorschautext: string
+  /**
+   * Woher die Erlaubnis kommt (ADR 0013): 'recht' -- eine Zeile in
+   * stempel_recht hat geoeffnet; 'rueckfall' -- keine Zeile nennt den
+   * Stempeltyp, der Benutzer traegt die Aufgabe. Die Aufgabenseite sagt das.
+   */
+  grundlage: 'recht' | 'rueckfall'
+}
+
+/**
+ * Warum an dieser Stufe kein Stempel moeglich ist -- je Stempeltyp der
+ * Satz der Prueffunktion. Fuer die Aufgabenseite, wenn keine Knoepfe da
+ * sind: Eine Vertretung ohne Recht sah bis hierher nur eine leere Flaeche.
+ */
+export interface Stempelhindernis {
+  name: string
+  grund: string
+}
+
+export async function stempelhindernisseLaden(
+  benutzerId: string,
+  laufId: string,
+  stufeId: string,
+): Promise<Stempelhindernis[]> {
+  return alsBenutzer(benutzerId, async (c) => {
+    const { rows } = await c.query<{ name: string; grund: string | null }>(
+      `select st.name, p.grund
+         from prozessstufe_stempeltyp pst
+         join stempeltyp st on st.id = pst.stempeltyp_id and st.aktiv
+         cross join lateral dms.stempel_pruefung($1, $2, st.id, dms.mein_benutzer()) p
+        where pst.stufe_id = $2
+        order by pst.sortierung, st.name`,
+      [laufId, stufeId],
+    )
+    return rows.flatMap((r) => (r.grund === null ? [] : [{ name: r.name, grund: r.grund }]))
+  })
 }
 
 const BETRAG = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -261,6 +296,7 @@ export async function aufgabeLaden(
           entscheidung: String(k['entscheidung']),
           farbe: k['farbe'] == null ? null : String(k['farbe']),
           kommentarPflicht: Boolean(k['kommentar_pflicht']),
+          grundlage: k['grundlage'] === 'rueckfall' ? 'rueckfall' : 'recht',
           gestaltung,
           vorschautext: textZusammensetzen(gestaltung.felder, {
             text: name,
@@ -319,7 +355,14 @@ export async function stempelSetzen(
 
     const gewaehlt = erlaubt.find((e) => e.stempeltyp_id === eingabe.stempeltypId)
     if (gewaehlt === undefined) {
-      throw new StempelAbgelehnt('Dieser Stempel ist an dieser Stufe nicht möglich')
+      // Den Grund sagt die Prueffunktion -- derselbe Satz, den der Trigger
+      // werfen wuerde (ADR 0013). "Nicht moeglich" liess einen Vertreter
+      // ohne Recht raten.
+      const { rows: befund } = await c.query<{ grund: string | null }>(
+        'select dms.darf_stempeln($1, $2, $3, dms.mein_benutzer()) as grund',
+        [aufgabe.lauf_id, aufgabe.stufe_id, eingabe.stempeltypId],
+      )
+      throw new StempelAbgelehnt(befund[0]?.grund ?? 'Dieser Stempel ist an dieser Stufe nicht möglich')
     }
 
     // Die Lage vorab pruefen -- dieselbe Funktion, die der Trigger ruft. So

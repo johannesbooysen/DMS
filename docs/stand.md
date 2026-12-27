@@ -8,9 +8,9 @@ vorhanden ist. Das *Warum* steht in [konzept.md](konzept.md) und den
 [Architekturentscheidungen](adr/), das *Wie bediene ich es* im
 [Handbuch](handbuch.md).
 
-Auf einen Blick: 88 Tabellen, 224 Policies,
-148 Module, 1254 Testfaelle in 79 Dateien,
-12 Architekturentscheidungen, 3 markierte offene Stellen.
+Auf einen Blick: 88 Tabellen, 226 Policies,
+150 Module, 1314 Testfaelle in 81 Dateien,
+13 Architekturentscheidungen, 3 markierte offene Stellen.
 
 ## Befehle
 
@@ -684,6 +684,12 @@ Leckwege an der Ablage vorbei schliessen (docs/bereiche-und-workflow.md,
 
 Policies: 11
 
+### `supabase/migrations/20261227120000_stempelrechte.sql`
+
+Stempelrechte: eine Tabelle, geschichtet, von der Datenbank geprueft
+
+Policies: 2
+
 ## Module
 
 | Datei | Aufgabe |
@@ -778,6 +784,7 @@ Policies: 11
 | [`src/extraktion/zugferd.ts`](../src/extraktion/zugferd.ts) | Strukturierte Rechnungen: ZUGFeRD und XRechnung |
 | [`src/fehlerkorb/index.ts`](../src/fehlerkorb/index.ts) | Fehlerkorb: was die Aufbereitung aufgegeben hat |
 | [`src/ingest/aufnehmen.ts`](../src/ingest/aufnehmen.ts) | Eingang: eine Datei wird zum Dokument |
+| [`src/ingest/dateiart.ts`](../src/ingest/dateiart.ts) | Was ist das fuer eine Datei? -- entschieden am Inhalt, nie am Namen oder |
 | [`src/ingest/dublette.ts`](../src/ingest/dublette.ts) | Dublettenpruefung |
 | [`src/ingest/pdf.ts`](../src/ingest/pdf.ts) | PDF: Seitentext mit Koordinaten und Vorrendern |
 | [`src/ingest/schriften.ts`](../src/ingest/schriften.ts) | Schriften für das Rendern |
@@ -816,6 +823,7 @@ Policies: 11
 | [`src/stammdaten/quellen.ts`](../src/stammdaten/quellen.ts) | Eingangsquellen und Vorlagen pflegen |
 | [`src/stammdaten/schriftverkehr-regeln.ts`](../src/stammdaten/schriftverkehr-regeln.ts) | Verteilregeln fuer Schriftverkehr -- Stammdaten (Migration 20261006170000) |
 | [`src/stammdaten/stempel.ts`](../src/stammdaten/stempel.ts) | Stempeltypen und ihre Gestaltung -- die Fachschicht des Stempel-Designers |
+| [`src/stammdaten/stempelrechte.ts`](../src/stammdaten/stempelrechte.ts) | Stempelrechte -- die Fachschicht der Matrix (ADR 0013) |
 | [`src/stapel/barcode.ts`](../src/stapel/barcode.ts) | Barcodes auf einer Seite lesen -- fuer Trennblaetter, die nur einen |
 | [`src/stapel/index.ts`](../src/stapel/index.ts) | Posteingang: Stapel aufnehmen, trennen, übernehmen |
 | [`src/stapel/trennung.ts`](../src/stapel/trennung.ts) | Trennblätter erkennen |
@@ -849,10 +857,10 @@ Policies: 11
 | [`tests/anmeldung-wirt.test.ts`](../tests/anmeldung-wirt.test.ts) | 30 | Oberflaeche des Wirts, Wirte, ueber die man sich anmelden kann, Schritt 1: Aussteller und Herkunft, Schritte 2 und 3: Token, Schritt 4: Benutzer, Zwei Haeuser, ein Projekt, Die Route, Der ganze Weg ohne Route |
 | [`tests/anmeldung.test.ts`](../tests/anmeldung.test.ts) | 37 | Sitzung, Eine Sitzung verfaellt, Wer keine Sitzung bekommt, Identitaet und Benutzer, Der Zustand zwischen Hinweg und Rueckweg, Weiterleitungsziel, Anbieterwahl, Entwicklungsanbieter, Protokoll, Sichtbarkeit der Sitzungen |
 | [`tests/archiv.test.ts`](../tests/archiv.test.ts) | 35 | Aufbewahrungsfrist, Archivieren, Nach der Archivierung ist Schluss, Storno statt Korrektur, DSGVO gegen GoBD, Objektakte für den Verwalterwechsel |
-| [`tests/aufbereitung.test.ts`](../tests/aufbereitung.test.ts) | 15 | Seitentext, Textlayer-Erkennung, Vorrendern, Formaterkennung, Aufbereitung |
+| [`tests/aufbereitung.test.ts`](../tests/aufbereitung.test.ts) | 16 | Seitentext, Textlayer-Erkennung, Vorrendern, Formaterkennung, Aufbereitung |
 | [`tests/ausfuehrbarkeit.test.ts`](../tests/ausfuehrbarkeit.test.ts) | 6 | Niemand darf stempeln, Zustaendigkeit ohne Menschen, Genau eine Person |
 | [`tests/auswertung.test.ts`](../tests/auswertung.test.ts) | 19 | Durchlaufzeiten, Verfallene Skonti, Aelteste offene Belege, Mandantentrennung |
-| [`tests/baumlayout.test.ts`](../tests/baumlayout.test.ts) | 14 | Layout des Blockbaums |
+| [`tests/baumlayout.test.ts`](../tests/baumlayout.test.ts) | 15 | Layout des Blockbaums |
 | [`tests/belegart.test.ts`](../tests/belegart.test.ts) | 10 | Erkennung, Wechsel des Ablaufs |
 | [`tests/belegarten.test.ts`](../tests/belegarten.test.ts) | 3 | Die Belegart-Konstante |
 | [`tests/belegliste.test.ts`](../tests/belegliste.test.ts) | 41 | Feed, Akte eines Objekts, Filter, Volltext, Eigene Eingaenge, Die Sichtbarkeitsgrenze -- in jeder Sicht, Feed oder Suche, Der archivierte Beleg bleibt auffindbar, Feldsuche |
@@ -860,9 +868,10 @@ Policies: 11
 | [`tests/benachrichtigung.test.ts`](../tests/benachrichtigung.test.ts) | 16 | Der Zaehler, Der Wunsch, Die Sammelmail, Die Weissliste |
 | [`tests/benutzer-kennung.test.ts`](../tests/benutzer-kennung.test.ts) | 4 | Benutzerkennung |
 | [`tests/betrieb.test.ts`](../tests/betrieb.test.ts) | 8 | Das Lebenszeichen, Der Worker-Dienstname |
+| [`tests/dateiart.test.ts`](../tests/dateiart.test.ts) | 22 | Dateiart am Inhalt, ZIP entpacken, Eingang aufteilen |
 | [`tests/dauerakte.test.ts`](../tests/dauerakte.test.ts) | 20 | Der Ablauf, Abgelegt ohne Titel, Nach der Archivierung, Sichtbarkeit, Die Erkennung, Nachtragen von Hand, Das Belegmerkmal "Dauerakte", Die Objektsperre, gegen den Speicher |
 | [`tests/eingang-abschluss.test.ts`](../tests/eingang-abschluss.test.ts) | 11 | Abschluss des Posteingangs, Die Einstellung |
-| [`tests/eingang.test.ts`](../tests/eingang.test.ts) | 24 | Überwachter Ordner, Mail: was aus einer Nachricht wird, Mail als Quelle, Mail als Schriftverkehr, Mehrere Quellen, Mandantengrenze, Eigene Quellenart |
+| [`tests/eingang.test.ts`](../tests/eingang.test.ts) | 26 | Überwachter Ordner, Mail: was aus einer Nachricht wird, Mail als Quelle, Mail als Schriftverkehr, Mehrere Quellen, Mandantengrenze, Eigene Quellenart |
 | [`tests/einsicht.test.ts`](../tests/einsicht.test.ts) | 43 | Token, Der Ablauf ist hart, Mietersicht -- gerechnet, nicht freigegeben, Eigentuemer und Beirat, Was nie nach draussen geht, Der Umfang wird je Aufruf geprueft, Die Datei selbst, Zugriffsprotokoll, Die Grenze im Haus, Rechte, Link per Mail |
 | [`tests/engine.test.ts`](../tests/engine.test.ts) | 28 | Kontext, Lauf, Betragsgrenze, Paralleler Block, Verzweigung, Systemaktion, Sperre vor der Zahlung, Simulation, Auswahl des Ablaufs, Entfallene Stufe mitten in der Kette, Rueckgabe, Entfallene Stufe im parallelen Block, Rueckgabe aus einem parallelen Zweig |
 | [`tests/erklaerung.test.ts`](../tests/erklaerung.test.ts) | 7 | Gelesene Gruende, Abgeleitete Gruende, Mandantentrennung |
@@ -872,7 +881,7 @@ Policies: 11
 | [`tests/extraktion-regeln.test.ts`](../tests/extraktion-regeln.test.ts) | 8 | Bausteine, Regeln am Beleg, Zusammenfuehren |
 | [`tests/extraktion.test.ts`](../tests/extraktion.test.ts) | 27 | ZUGFeRD: XML lesen, Vertrauen und Ampel, Antwort eines Modells lesen, Uebernahme in die Datenbank, Aufbereitung mit Erkennung, Betraege lesen |
 | [`tests/fehlerkorb-queue.test.ts`](../tests/fehlerkorb-queue.test.ts) | 1 | Toter Briefkasten |
-| [`tests/fehlerkorb.test.ts`](../tests/fehlerkorb.test.ts) | 29 | Melden, Mandantengrenze, Ausgaenge, Alle wiederholen, Zaehler, Haengengebliebene, Stapel, Haenger neu einreihen |
+| [`tests/fehlerkorb.test.ts`](../tests/fehlerkorb.test.ts) | 30 | Melden, Mandantengrenze, Ausgaenge, Alle wiederholen, Zaehler, Haengengebliebene, Stapel, Haenger neu einreihen |
 | [`tests/gespeicherte-suche.test.ts`](../tests/gespeicherte-suche.test.ts) | 7 | Weissliste, Speichern, Persoenlich |
 | [`tests/inbetriebnahme.test.ts`](../tests/inbetriebnahme.test.ts) | 17 | Umgebung, Das Probenprotokoll, Datenbank, Verfahrensdokumentation, Objektspeicher |
 | [`tests/ingest.test.ts`](../tests/ingest.test.ts) | 8 | Aufnahme, Dublettenpruefung |
@@ -913,6 +922,7 @@ Policies: 11
 | [`tests/stempel-gestaltung.test.ts`](../tests/stempel-gestaltung.test.ts) | 13 | Weissliste, Der Trigger, Sammeleinstellung, Recht |
 | [`tests/stempel-lage.test.ts`](../tests/stempel-lage.test.ts) | 9 | Die Lage aus der Hand des Menschen, Was die Seite zum Platzieren hergibt |
 | [`tests/stempel-verschieben.test.ts`](../tests/stempel-verschieben.test.ts) | 15 | Wer und bis wann, Wohin, Der Riegel selbst |
+| [`tests/stempelrechte.test.ts`](../tests/stempelrechte.test.ts) | 33 | Stempelrechte: die eine Prueffunktion, Stempelrechte: Rueckfall auf den Traeger der Aufgabe, Stempelrechte: Achsen und Funktionstraeger, Stempelrechte: die Datenbank ist die Grenze, Stempelrechte: wer pflegt, Stempelrechte: Knoepfe und Grenze sagen dasselbe, Stempelrechte: der Editor zeigt, wer stempeln koennte, Stempelrechte: Grenze gegen Umgehung (Review-Befunde) |
 | [`tests/stufen.test.ts`](../tests/stufen.test.ts) | 5 | Zaehler und Liste, Mandantentrennung |
 | [`tests/uebernahme.test.ts`](../tests/uebernahme.test.ts) | 11 | Die Zuordnung, Die Probe, Die Uebernahme |
 | [`tests/verfahrensdoku.test.ts`](../tests/verfahrensdoku.test.ts) | 15 | Die geltende Fassung, Eine freigegebene Fassung, Der Nachweis am Text, Mandantentrennung |
@@ -937,11 +947,12 @@ Policies: 11
 | [ADR 0010: Einbindung in RealesOS — Gegenüberstellung und Wegentscheidung](adr/0010-realesos-einbindung.md) | unbekannt |
 | [ADR 0011: Dauerakte als Belegart mit Ablegestufe, nicht als Merkmal und nicht als Modul](adr/0011-dauerakte.md) | unbekannt |
 | [ADR 0012: Anbindung an Hausverwaltungssysteme — eigene Anwendung mit Adapter, kein Modul](adr/0012-anbindung-hausverwaltung.md) | unbekannt |
+| [ADR 0013: Stempelrechte — eine Tabelle, geschichtet, von der Datenbank geprüft](adr/0013-stempelrechte.md) | unbekannt |
 
 ## Im Quelltext markierte offene Stellen
 
 | Fundstelle |
 |---|
-| [`src/worker/aufbereitung.ts:464`](../src/worker/aufbereitung.ts) |
+| [`src/worker/aufbereitung.ts:480`](../src/worker/aufbereitung.ts) |
 | [`src/workflow/engine.ts:105`](../src/workflow/engine.ts) |
 | [`src/workflow/engine.ts:234`](../src/workflow/engine.ts) |

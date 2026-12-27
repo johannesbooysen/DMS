@@ -93,7 +93,7 @@ async function laufMitStempeln(
   stempel: Array<{ stunden: number; entscheidung: string }>,
   startVorTagen = 30,
 ): Promise<void> {
-  await alsBenutzer(ANNA, async (c) => {
+  const angelegtLauf = await alsBenutzer(ANNA, async (c) => {
     const { rows: stufen } = await c.query<{ id: string; definition_id: string }>(
       'select id, definition_id from prozessstufe order by reihenfolge limit 1',
     )
@@ -105,19 +105,25 @@ async function laufMitStempeln(
        returning id`,
       [dokumentId, stufe.definition_id, stufe.id, startVorTagen],
     )
-    const lauf = laeufe[0].id
-
+    return { lauf: laeufe[0].id, stufe: stufe.id }
+  })
+  // Rueckdatierte Stempel schreibt der Eigentuemer: Fuer einen Menschen
+  // (dms_app) setzt der Trigger seit ADR 0013 den Zeitpunkt selbst.
+  const e = await verbindungspool().connect()
+  try {
     for (const s of stempel) {
-      await c.query(
+      await e.query(
         `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id,
                                        entscheidung, zeitpunkt, eintrag_hash)
          values ($1, $2, $3, $4,
                  (now() - ($6 || ' days')::interval) + ($5 || ' hours')::interval,
                  md5(random()::text))`,
-        [lauf, stufe.id, ANNA, s.entscheidung, s.stunden, startVorTagen],
+        [angelegtLauf.lauf, angelegtLauf.stufe, ANNA, s.entscheidung, s.stunden, startVorTagen],
       )
     }
-  })
+  } finally {
+    e.release()
+  }
 }
 
 beforeEach(() => {

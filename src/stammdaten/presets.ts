@@ -297,7 +297,10 @@ export async function anwenden(
           `insert into stempel_recht (stempeltyp_id, rolle_id)
            select $1, $2
             where not exists (select 1 from stempel_recht
-                               where stempeltyp_id = $1 and rolle_id = $2)`,
+                               where stempeltyp_id = $1 and rolle_id = $2
+                                 and ablage_id is null and belegart is null
+                                 and ordnungsgruppe_id is null and objekt_id is null
+                                 and gueltig_bis is null)`,
           [typId, rolleId],
         )
         bilanz.stempelrechteAngelegt += e.rowCount ?? 0

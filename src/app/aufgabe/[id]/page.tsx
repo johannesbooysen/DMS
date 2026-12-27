@@ -15,7 +15,7 @@ import { platzierungLaden } from '@/layer'
 import { befundeLaden } from '@/app/lib/belege'
 import { kontierungsmaskeLaden } from '@/app/lib/kontierung-daten'
 import { Kontierung } from '@/app/lib/kontierungsmaske'
-import { aufgabeLaden } from '@/app/lib/postfach'
+import { aufgabeLaden, stempelhindernisseLaden } from '@/app/lib/postfach'
 import { zahlungsansichtLaden } from '@/app/lib/zahlung-daten'
 import { Zahlung } from '@/app/lib/zahlungsansicht'
 import { angemeldeterBenutzer } from '@/app/lib/sitzung'
@@ -66,6 +66,12 @@ export default async function Aufgabenansicht({
 
   const brauchtKlaerungsfelder = rechts.some((s) => s.entscheidung === 'klaerung')
   const brauchtKommentar = rechts.some((s) => s.kommentarPflicht)
+
+  // Keine Knoepfe: sagen, warum (ADR 0013). Die Vertretung bekommt die
+  // Aufgabe, nicht das Recht -- bis hierher sah sie nur eine leere Flaeche.
+  const hindernisse =
+    stempel.length === 0 ? await stempelhindernisseLaden(await angemeldeterBenutzer(), zeile.laufId, zeile.stufeId) : []
+  const rueckfall = rechts.some((s) => s.grundlage === 'rueckfall')
 
   return (
     <Seitenrahmen titel={zeile.stufe}>
@@ -139,14 +145,35 @@ export default async function Aufgabenansicht({
 
         <div style={{ flex: '2 1 20rem', minWidth: 0 }}>
           {rechts.length === 0 ? (
-            <p className="leise">
-              {abschluss === null
-                ? 'An dieser Stufe stehen Ihnen keine Stempel zu. Die Aufgabe bleibt offen.'
-                : 'Der Stempel steht oben bei der Kontierung.'}
-            </p>
+            <div className="leise">
+              <p>
+                {abschluss === null
+                  ? 'An dieser Stufe stehen Ihnen keine Stempel zu. Die Aufgabe bleibt offen.'
+                  : 'Der Stempel steht oben bei der Kontierung.'}
+              </p>
+              {hindernisse.length > 0 && (
+                <ul className="klein">
+                  {hindernisse.map((h) => (
+                    <li key={h.name}>
+                      <strong>{h.name}</strong>: {h.grund}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {hindernisse.length > 0 && zeile.faelligAm !== null && (
+                <p className="klein">
+                  Die Aufgabe ist fällig am {datum.format(new Date(zeile.faelligAm))}; danach eskaliert sie nach der Regel der Stufe.
+                </p>
+              )}
+            </div>
           ) : (
             <form action={stempelnAktion}>
               <input type="hidden" name="aufgabeId" value={zeile.aufgabeId} />
+              {rueckfall && (
+                <p className="klein leise">
+                  Sie dürfen hier stempeln, weil Sie die Aufgabe tragen — für diese Stufe ist kein Stempelrecht bestimmt.
+                </p>
+              )}
 
               {(brauchtKommentar || brauchtKlaerungsfelder) && (
                 <p>

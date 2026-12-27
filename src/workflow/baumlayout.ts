@@ -47,6 +47,13 @@ export interface Stempelzeile {
   name: string
   /** Zahl der Aktionen an diesem Stempel; bis Teil B des Plans immer null. */
   aktionen: number | null
+  /**
+   * Kurzes Wort hinter dem Namen -- im Editor: wer ihn fuer das Probeobjekt
+   * setzen koennte ("2 Personen", "niemand", "Träger"); der volle Wortlaut
+   * (die Namen) steht im <title> des Kastens.
+   */
+  hinweis?: string | null
+  hinweisVoll?: string | null
 }
 
 export interface Stufenkasten {
@@ -271,9 +278,16 @@ function legen(knoten: Knoten, x: number, y: number, breite: number, s: Sammler)
         angaben: kuerzen(angabenVoll, KASTEN_B - 20, ZEICHEN_PX.angaben),
         angabenVoll,
         stempel: stempel.slice(0, STEMPELZEILEN_MAX).map((z) => ({
-          // 12 px fuer das Zeichen "▸ " davor, 70 fuer " · n Aktionen" dahinter.
-          name: kuerzen(z.name, KASTEN_B - 32 - (z.aktionen === null ? 0 : 70), ZEICHEN_PX.stempel),
+          // 12 px fuer das Zeichen "▸ " davor, 70 fuer " · n Aktionen" oder
+          // " · n Personen" dahinter.
+          name: kuerzen(
+            z.name,
+            KASTEN_B - 32 - (z.aktionen !== null || (z.hinweis ?? null) !== null ? 70 : 0),
+            ZEICHEN_PX.stempel,
+          ),
           aktionen: z.aktionen,
+          hinweis: z.hinweis ?? null,
+          hinweisVoll: z.hinweisVoll ?? null,
         })),
         weitere: Math.max(0, stempel.length - STEMPELZEILEN_MAX),
         systemaktion: stufe?.stufentyp === 'systemaktion',

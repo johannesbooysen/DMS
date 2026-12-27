@@ -846,7 +846,9 @@ ansehen darf, sieht ihre Belege nirgends — nicht in der Suche, nicht im
 Postfach, nicht in einer Summe —, auch wenn er für das Objekt zuständig
 ist. Wer in einer Ablage nicht bearbeiten darf, kann keinen Beleg dorthin
 legen. Alle übrigen Rechte einer Rolle (kontieren, stempeln, exportieren,
-Verwaltung) gelten unabhängig von der Ablage. Einer Rolle, die ansehen
+Verwaltung) gelten unabhängig von der Ablage; welcher **Stempel** in welcher
+Ablage gesetzt werden darf, grenzt man dagegen unter
+[Stempelrechte](#stempelrechte) ein. Einer Rolle, die ansehen
 darf, lässt sich das Sichtrecht hier nur einschränken, nicht ganz nehmen —
 Sicht entzieht man, indem man die Rolle entzieht.
 
@@ -1211,8 +1213,8 @@ untereinander.
 Wer an der offenen Stufe **stempeln darf**, sieht dort *Stempeln →*, und
 die Stufe ist ein Link: Ein Klick führt direkt in die Bearbeitung des
 Belegs, mit Beleg, Befunden und Stempelknöpfen. Ob jemand stempeln darf,
-entscheidet dieselbe Regel wie im Postfach — das Stempelrecht der eigenen
-Rollen für dieses Objekt. Ein Administrator mit allen Stempelrechten kommt
+entscheidet dieselbe Regel wie im Postfach — die
+[Stempelrechte](#stempelrechte) für diesen Beleg. Ein Administrator mit allen Stempelrechten kommt
 so von jedem Treffer aus in jede offene Stufe, auch wenn die Aufgabe bei
 jemand anderem liegt; eine Objektbearbeiterin sieht die Stufe, aber nicht
 den Weg hinein, wenn der Stempel nicht ihrer ist.
@@ -1566,6 +1568,95 @@ Leerseite. Verloren geht er nie.
 **Verfällt eine Freigabe** (weil sich die Rechnungsdaten geändert haben),
 verschwindet ihr Stempel vom Beleg. Das Ereignis bleibt im Protokoll — der
 Beleg soll zeigen, was *gilt*, das Protokoll, was *geschehen ist*.
+
+### Stempelrechte
+
+Wer welchen Stempel setzen darf, steht unter **Stammdaten → Stempelrechte**
+(`/stammdaten/stempelrechte`; verlinkt von der Stammdatenseite und vom
+Stempel-Designer). Die Seite ist die Matrix aus dem Konzept: Zeilen sind die
+Stempeltypen, Spalten die Träger. Jeder Haken ist eine Zeile und sagt:
+*Dieser Träger darf diesen Stempel* — überall, oder eingegrenzt auf eine
+Ablage, eine Belegart oder eine Ordnungsgruppe. Ohne Eingrenzung gilt die
+Zeile in jeder Ablage, bei jeder Belegart und in jeder Ordnungsgruppe; mit
+Eingrenzung nur dort. „Buchhaltung darf *Freigegeben* nur in der
+Firmenbuchhaltung" ist damit eine Zeile.
+
+Vier Trägerarten:
+
+* **Rolle** — wer die Rolle für das Objekt des Belegs oder mandantenweit
+  trägt.
+* **Gruppe** — wer Mitglied ist.
+* **Objektzuständige** — aufgelöst gegen die Zuständigkeit des Objekts, an
+  dem der Beleg hängt: nur Hauptverantwortliche, nur Vertretung oder beide.
+  Das ist eine Funktion, keine Person: Wechselt die Zuständigkeit am Objekt,
+  wandert das Recht mit, ohne dass jemand die Matrix anfasst. Hat das Objekt
+  keinen Zuständigen, öffnet die Zeile nichts.
+* **Spezialgebiet des Belegs** — wer für das Spezialgebiet zuständig ist,
+  das am Beleg steht (Person oder Gruppe).
+
+Rechte je einzelnem Benutzer gibt es nicht. Ein Recht an einer Person
+überlebt ihren Rollenwechsel und ist im Prüfungsfall nicht zu erklären; wer
+eine Person meint, legt eine Gruppe mit einem Mitglied an.
+
+**Rechte sind additiv.** Jede passende Zeile öffnet, keine schließt. Dazu
+kommt **immer** das grobe Recht *stempeln* der Rolle (unter *Benutzer und
+Rollen*): Es sagt, dass jemand überhaupt stempeln darf, in Reichweite
+seiner Objektzuweisung — und es ist der Hebel, den der
+[Notfallzugriff](#notfallzugriff) kennt. Beide müssen offen sein. Eine
+Rolle ohne *stempeln* stempelt nie, auch nicht als Träger der Aufgabe.
+
+**Der Rückfall.** Nennt **keine** geltende Zeile einen Stempeltyp, darf ihn
+setzen, wer die Aufgabe trägt: der zugewiesene Benutzer, ein Mitglied der
+zugewiesenen Gruppe, ein Inhaber der zugewiesenen Rolle für das Objekt. Ein
+Haus, das seine Stempelrechte nie gepflegt hat, läuft damit — der Workflow
+verlangt je Stufe ohnehin eine Zuständigkeit. Die Matrix zeigt solche
+Stempeltypen mit *Rückfall: Träger der Aufgabe*, und die Aufgabenseite sagt
+es dem, der stempelt: „Sie dürfen hier stempeln, weil Sie die Aufgabe
+tragen." **Die erste Zeile beendet den Rückfall** für diesen Stempeltyp,
+überall: Wer für *Freigegeben* zum ersten Mal einen Haken setzt, nimmt den
+Trägern der Freigabestufe das Recht, sofern die Zeile sie nicht nennt.
+
+**Objektregeln.** Mit *Regeln für → Objekt* (in der Adresse `?objekt=`)
+zeigt die Seite die Zeilen eines Objekts. Sie **ergänzen** den Hausstandard;
+die Hauszeilen, die dort mitgelten, stehen darunter. Soll in einem Objekt
+*nur* gelten, was dort steht, wählt man **Nur eigene Stempelrechte gelten
+lassen**: Dann zählen für Belege dieses Objekts allein die Zeilen mit seiner
+Objektnummer, und jeder Stempeltyp ohne eigene Zeile fällt auf den Träger
+der Aufgabe zurück — die Seite sagt das vor dem Umschalten. Der Schalter ist
+eine sichtbare Tatsache am Objekt, kein verstecktes Verhalten; „warum durfte
+er das" hat damit eine Antwort in zwei Schritten: Gilt hier das Haus oder
+das Objekt, und welche Zeile hat geöffnet.
+
+**Zeilen werden beendet, nie gelöscht.** *beenden* an der Zeile setzt ein
+Ende; die Zeile bleibt mit ihrem Zeitraum stehen. Für jeden gesetzten
+Stempel lässt sich so nachweisen, welches Recht damals galt — dieselbe
+Antwort, die Rollen und Zuständigkeiten geben (siehe
+[Was nicht gelöscht wird](#was-nicht-gelöscht-wird)). Eine beendete Zeile
+lässt sich nicht wieder öffnen; dieselbe Regel wird neu angelegt.
+
+**Wer pflegt.** Anlegen und Beenden braucht *Benutzer verwalten* — dasselbe
+Recht wie für Rollen, weil es dieselbe Frage ist: wer darf was. Objektregeln
+nur für Objekte, die die eigene Rollenzuweisung erreicht (oder mit
+mandantenweiter Zuweisung). Der Objektverantwortliche pflegt **nicht**
+selbst, er gäbe sich sonst die Freigabe der Geschäftsleitung. Wer das Recht
+nicht hat, sieht die Matrix lesend. Wie ein Stempel *aussieht*, steht
+weiter unter *Konfiguration → Stempel* und braucht *Workflows ändern*: Das
+Aussehen ist Workflow, wer ihn setzt, ist Rechtevergabe.
+
+**Die Datenbank prüft.** Die Knöpfe auf der Aufgabenseite, die Prüfung beim
+Speichern und ein Trigger auf dem Stempelereignis fragen dieselbe Funktion.
+Ein Stempel ohne Recht kommt auf keinem Weg in die Kette — auch nicht an der
+Oberfläche vorbei.
+
+**Wo man es sieht.** Die Aufgabenseite erklärt, warum kein Knopf da ist: je
+Stempeltyp der Grund als Satz (kein Recht *stempeln*, keine Zeile nennt Sie,
+Vier Augen) und der Fälligkeitstag, ab dem die Aufgabe nach der Regel der
+Stufe eskaliert. Der Workflow-Editor hat neben *Rechnung über* das Feld
+**für Objekt**: Hinter jedem Stempel im Baum steht dann, wer ihn für dieses
+Objekt setzen könnte — „2 Personen" (die Namen im Hinweis des Kastens),
+„niemand" oder „Träger" für den Rückfall —, und über dem Baum warnt die
+Seite vor Stufen, die für das Objekt niemand stempeln kann, bevor ein Beleg
+dort hängt. Das ist eine Leseanzeige; geändert wird nur in der Matrix.
 
 ### Notizen und Hervorhebungen
 
@@ -2579,7 +2670,7 @@ braucht.
 | Recht | Wofür | Wer im Auslieferungsstand |
 |---|---|---|
 | Stammdaten pflegen | Objekte, Kreditoren, Konten, Zahlungswege, Gruppen, Fristen | Buchhaltung, Geschäftsleitung |
-| Benutzer verwalten | Benutzer, Rollen, Rollenzuweisungen, Zuständigkeiten | nur Geschäftsleitung |
+| Benutzer verwalten | Benutzer, Rollen, Rollenzuweisungen, Zuständigkeiten, [Stempelrechte](#stempelrechte) | nur Geschäftsleitung |
 
 Die Trennung ist kein Feinschliff. Einen Kreditor anzulegen ist
 Tagesgeschäft. **Rollen zu vergeben ist es nicht:** Wer das darf, kann sich
@@ -2945,7 +3036,11 @@ eigenen Postfach — entscheiden darf er nur, was seine eigenen Rollen hergeben.
 Vertritt die Buchhaltung die Objektbearbeitung, bekommt sie den Beleg, kann ihn
 aber nicht sachlich freigeben; die Aufgabe eskaliert dann regulär. Das wirkt
 zunächst unbequem und ist der Grund, warum im November noch feststellbar ist,
-wer im März was entscheiden durfte.
+wer im März was entscheiden durfte. Die Aufgabenseite sagt der Vertretung je
+Stempel, warum er nicht zur Wahl steht. Soll eine Vertretung stempeln können,
+trägt man sie als *Vertretung* in die Objektzuständigkeit ein und gibt den
+Objektzuständigen das [Stempelrecht](#stempelrechte) — dann wandert es mit
+der Zuständigkeit, nicht mit der Vertretung.
 
 **Es wirkt auf neue Aufgaben.** Was bereits zugewiesen ist, bleibt liegen, wo
 es liegt. Für den Einzelfall gibt es die Zuweisung von Hand.
@@ -3075,7 +3170,8 @@ Schaltflächen, die an dieser Stufe **und** mit diesen Rechten möglich sind —
 in der Regel zwei oder drei. Es gibt kein Zielfeld: Wohin der Beleg danach
 geht, leitet die Engine ab.
 
-Wer an einer Stufe keinen passenden Stempel hat, sieht das ausdrücklich und
+Wer an einer Stufe keinen passenden Stempel hat, sieht das ausdrücklich —
+mit dem Grund je Stempel, siehe [Stempelrechte](#stempelrechte) — und
 die Aufgabe bleibt offen. Das ist kein Fehler, sondern die Antwort auf eine
 Konfiguration, in der jemand zwar den Beleg sehen, aber nicht entscheiden darf.
 
@@ -3117,6 +3213,19 @@ umgeht, bekommt zusätzlich einen Fehler aus dem Trigger.
 Derzeit über `dokumentAufnehmen` im Code — Postfächer, Oberfläche und
 Mailimport sind noch nicht gebaut. Der aktuelle Ausbaustand steht in
 [stand.md](stand.md).
+
+**Ich trage die Aufgabe, sehe aber keinen Stempel.**
+Die Aufgabenseite nennt seit dem 27.12.2026 je Stempeltyp den Grund. Drei
+sind häufig. Erstens: Ihre Rolle hat das Recht *stempeln* nicht — wer nur
+ansehen darf, bleibt Leser, auch als Träger der Aufgabe. Zweitens: Unter
+*Stammdaten → Stempelrechte* gibt es für diesen Stempeltyp Zeilen, und keine
+nennt Sie — nicht Ihre Rolle für dieses Objekt, nicht Ihre Gruppe, nicht Ihre
+Zuständigkeit. Seit der ersten Zeile gilt der Rückfall auf den Träger der
+Aufgabe nicht mehr; typisch nach einer Vertretung, denn es wandert die
+Aufgabe, nicht das Recht. Drittens: Vier Augen — Sie haben die vorige Stufe
+selbst gestempelt. Die Aufgabe bleibt offen und eskaliert am Fälligkeitstag
+nach der Regel der Stufe. Wer *Benutzer verwalten* darf, legt eine Zeile an
+oder gibt die Rolle; siehe [Stempelrechte](#stempelrechte).
 
 **In der Oberfläche heißt es Workflow, in Datenbank, Tests und manchen Befunden Ablauf oder Prozess. Was gilt?**
 Beides meint dasselbe. Umbenannt wurde am 27.12.2026 nur, was ein Mensch in

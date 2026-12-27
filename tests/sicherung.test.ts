@@ -118,17 +118,25 @@ async function laufMitKette(): Promise<string> {
        values ($1, $2, 1, $3, 'laufend') returning id`,
       [dok, s[0].definition_id, s[0].id],
     )
-    for (const e of ['freigabe', 'freigabe']) {
-      await c.query(
+    return { dok, lauf: l[0].id, stufe: s[0].id }
+  })
+  // Die Stempel schreibt der Eigentuemer: Ein Mensch (dms_app) darf seit
+  // ADR 0013 nur stempeln, was Stufe, Aufgabe und Stempelrecht hergeben --
+  // hier geht es um die Kette, nicht um das Recht.
+  const e = await verbindungspool().connect()
+  try {
+    for (const ent of ['freigabe', 'freigabe']) {
+      await e.query(
         `insert into stempel_ereignis (lauf_id, stufe_id, benutzer_id, entscheidung)
          values ($1, $2, $3, $4)`,
-        [l[0].id, s[0].id, ANNA, e],
+        [id.lauf, id.stufe, ANNA, ent],
       )
     }
-    return dok
-  })
-  angelegt.push(id)
-  return id
+  } finally {
+    e.release()
+  }
+  angelegt.push(id.dok)
+  return id.dok
 }
 
 afterEach(async () => {

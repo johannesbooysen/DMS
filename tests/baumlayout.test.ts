@@ -207,6 +207,21 @@ describe('Layout des Blockbaums', () => {
     expect(k.titelVoll).toBe(lang)
   })
 
+  it('ein Hinweis hinter dem Stempel (wer ihn setzen koennte) bekommt Platz, der Name wird dafuer gekuerzt', () => {
+    const name = 'Zur Zahlung uebergeben mit sehr langem Namen'
+    const ohne = baumLayout(stufe('A'), { ...QUELLE, stempel: () => [{ name, aktionen: null }] })
+    const mit = baumLayout(stufe('A'), {
+      ...QUELLE,
+      stempel: () => [{ name, aktionen: null, hinweis: '2 Personen', hinweisVoll: 'Anna Ahrens, Bernd Bruns' }],
+    })
+    const zo = ohne.kaesten[0]!.stempel[0]!
+    const zm = mit.kaesten[0]!.stempel[0]!
+    expect(zm.hinweis).toBe('2 Personen')
+    expect(zm.hinweisVoll).toBe('Anna Ahrens, Bernd Bruns')
+    expect(zm.name.length).toBeLessThan(zo.name.length)
+    expect(zo.hinweis).toBeNull()
+  })
+
   it('mehr als vier Stempel werden zu vier Zeilen und einem "+n weitere"', () => {
     const k = stufe('Viele', { id: 'sVIELE' })
     const l = baumLayout(k, QUELLE)

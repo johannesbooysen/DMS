@@ -109,7 +109,8 @@ export default async function Stempeldesigner({
         <strong>Gilt für die nächsten Stempel.</strong> Ein gesetzter Stempel ändert sich
         nicht — sein Text entstand beim Stempeln und bleibt, wie er war. Wohin der Beleg
         nach einem Stempel geht, steht nicht hier, sondern im{' '}
-        <Link href="/konfiguration">Workflow</Link>.
+        <Link href="/konfiguration">Workflow</Link>; wer ihn setzen darf, unter{' '}
+        <Link href="/stammdaten/stempelrechte">Stempelrechte</Link>.
       </p>
 
       {darf && (

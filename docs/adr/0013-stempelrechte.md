@@ -160,12 +160,18 @@ Gerufen von **drei** Stellen, nie nachgebaut:
 
 - `dms.moegliche_stempel` filtert damit (Knöpfe, Belegweg-Links).
 - `stempelSetzen` prüft vorab und wirft `StempelAbgelehnt` mit dem Satz.
-- **Neu:** Trigger `stempel_ereignis_recht` (before insert) weist ab, wenn
-  der Grund nicht null ist. Ausgenommen `entscheidung in ('verfallen',
-  'uebersprungen')` — die schreibt das System (`freigaben_nachpruefen`,
-  Engine), es sind keine Entscheidungen von Menschen. Damit ist die
-  Datenbank die Grenze; Oberfläche und Anwendung sind Bequemlichkeit, wie
-  überall sonst im Projekt.
+- **Neu:** Trigger `aab_stempel_ereignis_recht` (before insert) weist ab, wenn
+  der Grund nicht null ist. Die Grenze gilt für die Anwendungsrolle
+  `dms_app`, und für sie ohne Ausnahme: kein Ereignis ohne Stempeltyp, kein
+  `verfallen`/`uebersprungen`, die Entscheidung ist die des Stempeltyps,
+  den Zeitpunkt setzt der Trigger. Systemereignisse schreiben nur Systemwege
+  — `security definer`-Funktionen als Eigentümer (`dokument_stornieren`,
+  `freigaben_nachpruefen`), Seed, Tests über die Eigentümerverbindung. Der
+  erste Entwurf nahm `verfallen`/`uebersprungen` und den fehlenden Typ
+  pauschal aus; das Review zeigte, dass ein Mensch damit Freigaben anderer
+  ausblenden (Zahlungssperre) und eine Freigabe mit gültigem Hash ohne Recht
+  schreiben konnte. Damit ist die Datenbank die Grenze; Oberfläche und
+  Anwendung sind Bequemlichkeit, wie überall sonst im Projekt.
 
 ### 6. Nachweis über die Zeit (Antwort 6)
 
@@ -259,6 +265,23 @@ setzt dieselbe Policy.
   hatte 0013 für „Aktionen am Stempel" und 0014 für „Aufträge an den Wirt"
   vorgesehen; beide rücken um eins (0014, 0015). Die Nummern sind
   Schreibreihenfolge, keine Zusage.
+
+## Nachträge aus dem Review der Umsetzung (27.12.2026)
+
+- **Keine Orakel:** `stempel_pruefung`, `darf_als` und `stufe_stempler`
+  prüfen den Mandanten des Aufrufers; `traegt_aufgabe` und
+  `stempelrecht_oeffnet` sind nur intern aufrufbar.
+- **Die Geschichte wird nicht umgeschrieben:** Aus einer Sitzung heraus
+  beginnt und endet eine Zeile frühestens jetzt (Trigger); Seed und
+  Eigentümer dürfen datieren.
+- **Der Objektschalter wird auch beim Anlegen geprüft** — der Spiegel aus dem
+  Wirt legt Objekte an, und ein gesetzter Schalter ohne Zeilen wäre der
+  Rückfall für alles.
+- **Spezialgebiet im Editor:** Das Spezialgebiet steht am Beleg, nicht am
+  Objekt; die Simulation kennt keinen Beleg und sagt bei solchen Zeilen
+  „hängt am Beleg" statt Namen zu raten.
+- **Die Engine leitet einen fehlenden Stempeltyp ab** (Stufe, Entscheidung,
+  Recht), statt ohne Typ zu schreiben.
 
 ## Offen
 

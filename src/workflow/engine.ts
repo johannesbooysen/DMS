@@ -624,6 +624,27 @@ export async function stempeln(
   const lauf = laufZeilen[0]
   if (lauf === undefined) throw new Error('Lauf nicht gefunden')
 
+  // Ohne genannten Stempeltyp nimmt die Engine den ersten der Stufe, der
+  // diese Entscheidung trägt und den der Stempelnde setzen darf -- die
+  // Datenbank verlangt seit ADR 0013 einen Typ an jedem menschlichen
+  // Ereignis (ein Ereignis ohne Typ trüge einen Freigabe-Hash ohne Recht).
+  // Findet sich keiner, bleibt der Typ leer, und der Trigger sagt es.
+  let stempeltypId = vorgang.stempeltypId ?? null
+  if (stempeltypId === null) {
+    const { rows: typen } = await c.query<{ id: string }>(
+      `select st.id
+         from prozessstufe_stempeltyp pst
+         join stempeltyp st on st.id = pst.stempeltyp_id and st.aktiv
+        where pst.stufe_id = $2
+          and st.entscheidung = $3
+          and dms.darf_stempeln($1, $2, st.id, $4) is null
+        order by pst.sortierung
+        limit 1`,
+      [vorgang.laufId, vorgang.stufeId, vorgang.entscheidung, vorgang.benutzerId],
+    )
+    stempeltypId = typen[0]?.id ?? null
+  }
+
   // Die Vertretung wandert von der Aufgabe in das Ereignis: Sonst stünde
   // später ein Name im Protokoll, dessen Zuständigkeit sich aus den
   // Stammdaten nicht erklärt (ADR 0002).
@@ -639,7 +660,7 @@ export async function stempeln(
       vorgang.laufId,
       vorgang.stufeId,
       vorgang.benutzerId,
-      vorgang.stempeltypId ?? null,
+      stempeltypId,
       vorgang.entscheidung,
       vorgang.kommentar ?? null,
       vorgang.lage == null ? null : JSON.stringify(vorgang.lage),

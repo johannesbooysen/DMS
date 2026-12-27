@@ -46,6 +46,9 @@ import {
 } from '@/workflow/konfiguration'
 import {
   auswahlLaden,
+  probeobjekte,
+  stemplerJeStufe,
+  stemplerWort,
   STUFENTYP_NAMEN,
   stempelJeStufe,
   ZUSTAENDIGKEIT_NAMEN,
@@ -56,6 +59,17 @@ import {
 } from '@/workflow/stufen'
 
 export const dynamic = 'force-dynamic'
+
+/** Der Name einer Stufe aus dem Baum -- fuer die Warnung zur Erreichbarkeit. */
+function wurzelStufenname(knoten: Knoten | null, stufeId: string): string {
+  if (knoten === null) return stufeId
+  if (knoten.stufe?.id === stufeId) return knoten.stufe.bezeichnung
+  for (const kind of knoten.kinder) {
+    const name = wurzelStufenname(kind, stufeId)
+    if (name !== stufeId) return name
+  }
+  return stufeId
+}
 
 const BESCHRIFTUNG: Record<string, string> = {
   nacheinander: 'Nacheinander',
@@ -254,15 +268,18 @@ export default async function Fassung({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ fehler?: string; brutto?: string; ansicht?: string }>
+  searchParams: Promise<{ fehler?: string; brutto?: string; ansicht?: string; objekt?: string }>
 }) {
   const { id } = await params
-  const { fehler, brutto, ansicht } = await searchParams
+  const { fehler, brutto, ansicht, objekt } = await searchParams
   const alsBaum = ansicht !== 'liste'
-  // Der Umschalter behaelt den Probebetrag der Simulation.
+  // Nur eine Kennung kommt bis zur Datenbank -- alles andere ist "ohne Objekt".
+  const probeobjektId = objekt !== undefined && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(objekt) ? objekt : null
+  // Der Umschalter behaelt Probebetrag und Probeobjekt der Simulation.
   const ansichtHref = (a: 'baum' | 'liste') => {
     const p = new URLSearchParams({ ansicht: a })
     if (brutto !== undefined) p.set('brutto', brutto)
+    if (probeobjektId !== null) p.set('objekt', probeobjektId)
     return `/konfiguration/${id}?${p.toString()}`
   }
   const benutzer = await angemeldeterBenutzer()
@@ -271,13 +288,17 @@ export default async function Fassung({
   const fassung = fassungen.find((f) => f.id === id)
   if (fassung === undefined) return notFound()
 
-  const [wurzel, befunde, auswahl, stempel, namen] = await Promise.all([
+  const [wurzel, befunde, auswahl, stempel, namen, objekte, stempler] = await Promise.all([
     baumFuerAnzeige(benutzer, id),
     entwurfPruefung(benutzer, id),
     auswahlLaden(benutzer),
     stempelJeStufe(benutzer, id),
     zustaendigkeitsnamen(benutzer),
+    probeobjekte(benutzer),
+    // Wer je Stufe stempeln duerfte -- fuer das Probeobjekt (ADR 0013, Punkt 8).
+    stemplerJeStufe(benutzer, id, probeobjektId, fassung.belegart, fassung.ablageId),
   ])
+  const probeobjekt = probeobjektId === null ? null : (objekte.find((o) => o.id === probeobjektId) ?? null)
   // Entwurf und Recht -- ohne prozess_konfigurieren ist der Entwurf nur zu lesen.
   const bearbeitbar = fassung.status === 'entwurf' && (await rechtelage(benutzer)).prozess
 
@@ -295,7 +316,21 @@ export default async function Fassung({
       ]
         .filter(Boolean)
         .join(' · '),
-    stempel: (stufeId: string) => (stempel.get(stufeId) ?? []).map((st) => ({ name: st.name, aktionen: null })),
+    stempel: (stufeId: string) =>
+      (stempel.get(stufeId) ?? []).map((st) => {
+        const wort = stemplerWort(stempler.get(stufeId)?.get(st.id))
+        return { name: st.name, aktionen: null, hinweis: wort?.kurz ?? null, hinweisVoll: wort?.voll ?? null }
+      }),
+  })
+  // Stufen, an denen fuer das Probeobjekt niemand einen Freigabestempel hat
+  // -- hier bliebe ein Beleg haengen, ohne dass es jemand sieht.
+  const unerreichbar = [...stempler.entries()].flatMap(([stufeId, je]) => {
+    const typen = stempel.get(stufeId) ?? []
+    const ohne = typen.filter((t) => {
+      const s = je.get(t.id)
+      return s !== undefined && s.zeilen > 0 && s.personen.length === 0 && s.amBeleg === 0
+    })
+    return ohne.length > 0 && ohne.length === typen.length ? [stufeId] : []
   })
 
   const probebetrag = Number(brutto ?? 3000)
@@ -406,12 +441,43 @@ export default async function Fassung({
             Die Kette, die sich für einen gedachten Beleg ergibt.
           </p>
           <form method="get" className="filterzeile">
+            {!alsBaum && <input type="hidden" name="ansicht" value="liste" />}
             <label className="feld" htmlFor="brutto">
               Rechnung über
               <input id="brutto" name="brutto" type="number" defaultValue={probebetrag} step="100" style={{ width: '8rem' }} />
             </label>
+            <label className="feld" htmlFor="objekt">
+              für Objekt
+              <select id="objekt" name="objekt" defaultValue={probeobjektId ?? ''} style={{ width: '14rem' }}>
+                <option value="">ohne Objekt</option>
+                {objekte.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.objektnummer} — {o.bezeichnung}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button type="submit">zeigen</button>
           </form>
+          {/* Wer stempeln duerfte, steht im Baum hinter jedem Stempel und
+              hier als Satz -- eine Stufe, die niemand erreicht, soll auffallen,
+              bevor ein Beleg dort haengt (ADR 0013, Punkt 8). */}
+          <p className="leise klein">
+            {probeobjekt === null
+              ? 'Hinter jedem Stempel im Baum steht, wer ihn ohne Objektbezug setzen dürfte; mit Objekt zählen auch Objektzuständige und Zuweisungen je Objekt.'
+              : `Hinter jedem Stempel im Baum steht, wer ihn für Objekt ${probeobjekt.objektnummer} setzen dürfte.`}
+          </p>
+          {unerreichbar.length > 0 && (
+            <ul className="klein">
+              {unerreichbar.map((stufeId) => (
+                <li key={stufeId}>
+                  <strong>Warnung:</strong> Stufe „{wurzelStufenname(wurzel, stufeId)}“ kann{' '}
+                  {probeobjekt === null ? 'ohne Objektbezug' : `für Objekt ${probeobjekt.objektnummer}`} niemand stempeln — ein Beleg
+                  bliebe dort stehen.
+                </li>
+              ))}
+            </ul>
+          )}
           <ol>
             {schritte.map((schritt) => (
               <li key={schritt.stufen.map((s) => s.id).join('-')}>
