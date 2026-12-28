@@ -41,6 +41,8 @@ const ENDUNGEN: Record<string, string> = {
   '.pdf': 'application/pdf',
   '.xml': 'application/xml',
   '.eml': 'message/rfc822',
+  // Ein Archiv wird im Durchgang entpackt -- jede Datei darin ein Beleg.
+  '.zip': 'application/zip',
 }
 
 export const ordnerQuelle: Eingangsquelle = {

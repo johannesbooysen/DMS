@@ -145,7 +145,7 @@ export function Ablagezone({ accept }: { accept: string }) {
       </p>
       <p className="ablagezone-hinweis klein leise">
         {gewaehlt.length === 0
-          ? 'Irgendwo auf diese Seite — PDF, Bilder oder E-Mails werden sofort aufgenommen. Ablage und Stapelscan vorher wählen.'
+          ? 'Irgendwo auf diese Seite — PDF, XML-Rechnungen, E-Mails oder ein ZIP davon werden sofort aufgenommen. Ablage und Stapelscan vorher wählen.'
           : `${gewaehlt.length} ${gewaehlt.length === 1 ? 'Datei' : 'Dateien'}: ${gewaehlt.join(', ')}`}
       </p>
       <label className="feld ablagezone-feld">

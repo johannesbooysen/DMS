@@ -185,6 +185,19 @@ describe('Ausgaenge', () => {
     expect(d.status).toBe('laufend')
   })
 
+  it('manuell schliesst den Eingang ab -- Paginiernummer auch ohne Aufbereitung', async () => {
+    // Eine Aufbereitung, die vor dem Eingangsabschluss gemeldet hat (kein
+    // lesbares PDF), liesse den Beleg sonst ohne Nummer in den Workflow.
+    await fehlerMelden(ANNA, { dokumentId, warteschlange: 'q', grund: 'kein lesbares PDF' })
+    const [korb] = await fehlerkorbLaden(ANNA)
+    expect(await fehlerManuell(ANNA, korb.id)).toBe(true)
+    const [d] = await direkt<{ paginiernummer: string | null }>(
+      'select paginiernummer from dokument where id = $1',
+      [dokumentId],
+    )
+    expect(d.paginiernummer).not.toBeNull()
+  })
+
   it('verwerfen storniert, statt zu loeschen', async () => {
     await fehlerMelden(ANNA, { dokumentId, warteschlange: 'q', grund: 'kaputte Datei' })
     const [korb] = await fehlerkorbLaden(ANNA)

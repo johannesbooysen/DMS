@@ -27,6 +27,7 @@ import { objektVorschlagen, type Zuordnungsvorschlag } from '../lernen/zuordnung
 import { belegartWechseln, laufNeuAufsetzen, type Belegartwechsel } from '../workflow/engine'
 import { schriftverkehrVerteilen, type Verteilung } from '../schriftverkehr/verteilung'
 import { plausibilitaetPruefen, type Pruefergebnis } from '../pruefung/plausibilitaet'
+import { DATEIART_NAMEN, dateiartErkennen, istMail } from '../ingest/dateiart'
 import { hatTextlayer, seitenLesen, seiteRendern, type Seiteninhalt } from '../ingest/pdf'
 import { mailtext } from '../eingang/mail'
 import { freieBloecke, zeilenKaesten } from '../layer/platzierung'
@@ -219,8 +220,23 @@ export async function aufbereiten(
       return { seiten: 1, weg: 'mail' }
     }
 
-    await c.query(`update dokument set seitenzahl = 0, status = 'laufend' where id = $1`, [
+    /*
+     * Alles andere ist kein Beleg: ein Bild, ein Archiv, eine Office-Datei.
+     *
+     * Bis hierher wurde so eine Datei mit null Seiten still auf 'laufend'
+     * gestellt -- ohne Nummer, ohne Fakten, mit offener Aufgabe im Postfach
+     * (ein ZIP mit fuenf Rechnungen, 27.12.2026). Jetzt bleibt sie in der
+     * Aufbereitung und steht im Fehlerkorb: Die Belegansicht verweist
+     * dorthin, ein Mensch verwirft sie (Storno) oder legt die richtige Datei
+     * neu ab. Gemeldet, nicht geworfen: Eine falsche Datei wird durch einen
+     * zweiten Versuch nicht richtig, und der Posteingang weist dieselben
+     * Arten schon vor dem Aufnehmen ab -- dies ist das Netz fuer Ordner- und
+     * Mailquelle.
+     */
+    await c.query('select dms.verarbeitungsfehler_melden($1, null, $2, $3, 0, null)', [
       dokumentId,
+      AUFBEREITUNG,
+      `Die Datei ist kein lesbares PDF, keine XML-Rechnung und keine E-Mail (erkannt: ${DATEIART_NAMEN[dateiartErkennen(inhalt)]}) -- verwerfen oder die richtige Datei neu ablegen.`,
     ])
     return { seiten: 0, weg: 'kein_pdf' }
   }
@@ -482,7 +498,4 @@ export async function aufbereiten(
  * beliebige Bytes loszulassen. Was durchrutscht, ergibt leeren Text — kein
  * Schaden.
  */
-function istMail(inhalt: Buffer): boolean {
-  const anfang = inhalt.subarray(0, 2048).toString('latin1')
-  return /^(from|received|message-id|subject|to|date|mime-version):/im.test(anfang)
-}
+// istMail: src/ingest/dateiart.ts -- dieselbe Erkennung wie im Posteingang.

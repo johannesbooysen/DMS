@@ -188,6 +188,31 @@ describe('Aufbereitung', () => {
     expect(treffer).toEqual([{ seite: 1 }])
   })
 
+  it('stellt eine unlesbare Datei nicht still auf laufend, sondern in den Fehlerkorb', async () => {
+    // Ein ZIP im Posteingang (27.12.2026): null Seiten, status 'laufend',
+    // kein Eintrag im Fehlerkorb -- ein Beleg "Ohne Bezeichnung" mit offener
+    // Aufgabe. Jetzt bleibt er in Aufbereitung und steht im Fehlerkorb.
+    const zip = Buffer.concat([Buffer.from('PK\u0003\u0004'), Buffer.alloc(64)])
+    const ergebnis = await alsAnna(async (c) => {
+      const auf = await dokumentAufnehmen(c as never, ablage, { ...eingang(zip), mime: 'application/zip' }, ANNA)
+      const bericht = await aufbereiten(c as never, ablage, auf.dokumentId)
+      const { rows: dok } = await c.query<{ status: string; seitenzahl: number; paginiernummer: string | null }>(
+        'select status, seitenzahl, paginiernummer from dokument where id = $1', [auf.dokumentId],
+      )
+      const { rows: korb } = await c.query<{ grund: string; warteschlange: string }>(
+        'select grund, warteschlange from verarbeitungsfehler where dokument_id = $1 and erledigt_am is null', [auf.dokumentId],
+      )
+      return { bericht, dok: dok[0], korb }
+    })
+    expect(ergebnis.bericht.weg).toBe('kein_pdf')
+    expect(ergebnis.dok.status).toBe('in_aufbereitung')
+    expect(ergebnis.dok.seitenzahl ?? 0).toBe(0)
+    expect(ergebnis.dok.paginiernummer).toBeNull()
+    expect(ergebnis.korb).toHaveLength(1)
+    expect(ergebnis.korb[0].warteschlange).toBe('dokument-aufbereiten')
+    expect(ergebnis.korb[0].grund).toMatch(/kein lesbares PDF.*ZIP-Archiv/)
+  })
+
   it('meldet bei einem Scan ohne Textlayer, dass OCR noetig ist', async () => {
     const bericht = await alsAnna(async (c) => {
       const auf = await dokumentAufnehmen(c as never, ablage, eingang(scan), ANNA)

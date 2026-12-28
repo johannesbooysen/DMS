@@ -13,6 +13,7 @@ import { ABLAGE } from '@/app/lib/belege'
 import { angemeldeterBenutzer } from '@/app/lib/sitzung'
 import { alsBenutzer } from '@/db'
 import { dokumentAufnehmen } from '@/ingest/aufnehmen'
+import { eingangAufteilen, type Eingangseinheit } from '@/ingest/dateiart'
 import {
   StapelAbgelehnt,
   stapelAufnehmen,
@@ -75,10 +76,33 @@ export async function postAufnehmenAktion(formular: FormData): Promise<void> {
   const ergebnisse: Array<{ art: 'stapel' | 'beleg'; id: string }> = []
   const abgewiesen: string[] = []
 
-  for (const datei of dateien) {
-    const inhalt = Buffer.from(await datei.arrayBuffer())
+  /*
+   * Erst die Dateiart, am Inhalt: Das `accept` des Feldes ist nur ein
+   * Vorschlag fuer den Dateidialog, beim Ziehen ignoriert der Browser es.
+   * Ein ZIP wird zu seinen Dateien -- jede geht denselben Weg wie ein
+   * einzelner Upload; Bilder, Office-Dateien und Unbekanntes werden mit
+   * Namen abgewiesen, bevor etwas in der Ablage liegt.
+   */
+  let einheitenZahl = 0
+  for (const hochgeladen of dateien) {
+    // Je hochgeladener Datei aufteilen und sofort aufnehmen -- ein Archiv
+    // und seine Dateien liegen so nur waehrend ihrer eigenen Runde im Speicher.
+    const aufteilung = eingangAufteilen(hochgeladen.name, Buffer.from(await hochgeladen.arrayBuffer()))
+    abgewiesen.push(...aufteilung.abgewiesen)
+    einheitenZahl += aufteilung.einheiten.length
+    for (const datei of aufteilung.einheiten) {
+      await einheitAufnehmen(datei)
+    }
+  }
+
+  async function einheitAufnehmen(datei: Eingangseinheit): Promise<void> {
+    const inhalt = datei.inhalt
     try {
       if (alsStapel) {
+        if (datei.art !== 'pdf') {
+          abgewiesen.push(`${datei.name}: Ein Stapelscan ist ein PDF.`)
+          return
+        }
         const id = await stapelAufnehmen(benutzer, ABLAGE, {
           mandantId,
           dateiname: datei.name,
@@ -86,7 +110,7 @@ export async function postAufnehmenAktion(formular: FormData): Promise<void> {
           inhalt,
         })
         ergebnisse.push({ art: 'stapel', id })
-        continue
+        return
       }
 
       // Einzelner Beleg: direkt in den Lauf, ohne Zwischenschritt. Wer eine
@@ -101,7 +125,7 @@ export async function postAufnehmenAktion(formular: FormData): Promise<void> {
             ablageId,
             eingangskanal: 'upload',
             dateiname: datei.name,
-            mime: datei.type === '' ? 'application/pdf' : datei.type,
+            mime: datei.mime,
             inhalt,
           },
           benutzer,
@@ -112,7 +136,7 @@ export async function postAufnehmenAktion(formular: FormData): Promise<void> {
       if (fehler instanceof StapelAbgelehnt) {
         // Der Dateiname, nicht der Inhalt: Er stammt vom Hochladenden selbst.
         abgewiesen.push(`${datei.name}: ${fehler.message}`)
-        continue
+        return
       }
       throw fehler
     }
@@ -120,12 +144,20 @@ export async function postAufnehmenAktion(formular: FormData): Promise<void> {
 
   revalidatePath('/posteingang')
 
+  // Eine Einheit, nichts abgewiesen: direkt zum Ergebnis. Ein ZIP mit fuenf
+  // Belegen fuehrt dagegen auf keinen einzelnen, auch wenn es eine Datei war.
   const einziges = ergebnisse[0]
-  if (dateien.length === 1 && einziges !== undefined) {
+  if (einheitenZahl === 1 && abgewiesen.length === 0 && einziges !== undefined) {
     redirect(einziges.art === 'stapel' ? `/posteingang/${einziges.id}` : `/beleg/${einziges.id}`)
   }
-  if (dateien.length === 1) {
-    redirect('/posteingang?fehler=' + encodeURIComponent(abgewiesen[0] ?? 'Nicht aufgenommen.'))
+  // Die Rueckmeldung steht in der Adresse; hundert Namen aus einem Archiv
+  // sprengen den Location-Header. Die ersten fuenf, dann die Zahl.
+  const abgewiesenText =
+    abgewiesen.length <= 5
+      ? abgewiesen.join('; ')
+      : abgewiesen.slice(0, 5).join('; ') + `; und ${abgewiesen.length - 5} weitere`
+  if (ergebnisse.length === 0) {
+    redirect('/posteingang?fehler=' + encodeURIComponent(abgewiesenText || 'Nicht aufgenommen.'))
   }
 
   const stapel = ergebnisse.filter((e) => e.art === 'stapel').length
@@ -135,7 +167,7 @@ export async function postAufnehmenAktion(formular: FormData): Promise<void> {
   if (stapel > 0) teile.push(`${stapel} ${stapel === 1 ? 'Stapel' : 'Stapel'} in der Aufbereitung`)
   const abfrage = new URLSearchParams()
   if (teile.length > 0) abfrage.set('hinweis', teile.join(', ') + '.')
-  if (abgewiesen.length > 0) abfrage.set('fehler', 'Nicht aufgenommen — ' + abgewiesen.join('; '))
+  if (abgewiesen.length > 0) abfrage.set('fehler', 'Nicht aufgenommen — ' + abgewiesenText)
   redirect('/posteingang?' + abfrage.toString())
 }
 

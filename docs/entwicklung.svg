@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="892" viewBox="0 0 800 892" role="img" aria-labelledby="titel beschreibung">
-<title id="titel">Entwicklung des DMS, Stand 27.12.2026</title>
-<desc id="beschreibung">171 Commits seit 26.08.2026, 80 Migrationen, 5 Phasen.</desc>
+<title id="titel">Entwicklung des DMS, Stand 28.12.2026</title>
+<desc id="beschreibung">172 Commits seit 26.08.2026, 80 Migrationen, 5 Phasen.</desc>
 <style>
   text { font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #1A1A1A; }
   .h1 { font-size: 20px; font-weight: 500; }
@@ -12,10 +12,10 @@
 <rect width="800" height="892" fill="#FFFFFF"/>
 <line x1="48" y1="420" x2="48" y2="824" stroke="#C2C2C2" stroke-width="1"/>
 <text x="40" y="58" class="h1">Entwicklung des DMS</text>
-<text x="760" y="58" class="ts" text-anchor="end">Stand 27.12.2026 · aus dem Repository erzeugt</text>
+<text x="760" y="58" class="ts" text-anchor="end">Stand 28.12.2026 · aus dem Repository erzeugt</text>
 <rect x="40" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
 <text x="52" y="106" class="ts">Commits</text>
-<text x="52" y="134" class="wert">171</text>
+<text x="52" y="134" class="wert">172</text>
 <text x="52" y="152" class="tm">seit 26.08.2026</text>
 <rect x="186.4" y="86" width="134.4" height="78" rx="8" fill="#F2F2F0"/>
 <text x="198.4" y="106" class="ts">Migrationen</text>
@@ -54,8 +54,8 @@
 <path d="M536.8000000000001 348 V349.2 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
 <text x="554.8000000000001" y="339.2" class="ts" text-anchor="middle">3</text>
 <text x="554.8000000000001" y="364" class="tm" text-anchor="middle">Nov 26</text>
-<path d="M673.6 348 V339.8666666666667 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
-<text x="691.6" y="329.8666666666667" class="ts" text-anchor="middle">13</text>
+<path d="M673.6 348 V338.93333333333334 a4 4 0 0 1 4 -4 h28 a4 4 0 0 1 4 4 V348 Z" fill="#257DE0"/>
+<text x="691.6" y="328.93333333333334" class="ts" text-anchor="middle">14</text>
 <text x="691.6" y="364" class="tm" text-anchor="middle">Dez 26</text>
 <text x="40" y="396" class="ts">Phasen</text>
 <circle cx="48" cy="420" r="5" fill="#534AB7"/>
@@ -79,7 +79,7 @@
 <text x="70" y="714" class="ts">Leichte Datenbank, Schema dms, mehrere Ablagen mit Rechten und eigenem Ablauf, Schriftverkehr-Verteilung,</text>
 <text x="70" y="730" class="ts">Kundenrechnung</text>
 <circle cx="48" cy="764" r="5" fill="#993C1D"/>
-<text x="70" y="762" class="tm">15. Nov bis 27. Dez 2026 · 16 Commits</text>
+<text x="70" y="762" class="tm">15. Nov bis 28. Dez 2026 · 17 Commits</text>
 <text x="70" y="782" class="th">Dauerakte, Anbindung, Bereiche</text>
 <text x="70" y="800" class="ts">Dauerakte als Belegart, Marktabgleich, Funktionsbeurteilung, Adapter für Remas und RealesOS, Anmeldung</text>
 <text x="70" y="816" class="ts">über das Token des Wirts, Leckwege und Engine</text>

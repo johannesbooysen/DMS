@@ -20,6 +20,7 @@ import type { Ablage } from '@/ablage'
 import { alsAnmeldung, alsBenutzer } from '@/db'
 import { alsZeitpunkt } from '@/datum'
 import { dokumentAufnehmen } from '@/ingest/aufnehmen'
+import { eingangAufteilen } from '@/ingest/dateiart'
 import { ordnerQuelle } from './ordner'
 import { imapZugang, mailQuelle } from './mail'
 import type { Eingangsquelle, Quelleneinstellungen } from './quelle'
@@ -139,6 +140,10 @@ async function eineQuelle(
   )
 
   let anzahl = 0
+  // Was abgewiesen wurde, steht am Ende als letzter Fehler an der Quelle --
+  // nur die Art, nie ein Name aus einer fremden Mail. Der Durchgang gilt
+  // trotzdem als gelaufen (Zaehler), aber nicht als still.
+  const abweisungen = new Set<string>()
   for (const stueck of stuecke) {
     /*
      * Noch einmal nachfragen, obwohl die Quelle schon gefiltert hat.
@@ -152,53 +157,87 @@ async function eineQuelle(
     if (await schonGeholt(quelle.quelleId, stueck.herkunft)) continue
 
     /*
-     * Aufnehmen und vormerken in **einer** Transaktion.
+     * Was die Quelle liefert, wird am Inhalt beurteilt -- wie im Posteingang.
      *
-     * Getrennt gaebe es zwei schlechte Ausgaenge: ein Beleg ohne Vormerkung
-     * -- dann kommt er beim naechsten Durchgang noch einmal --, oder eine
-     * Vormerkung ohne Beleg, und dann ist er fuer immer verloren.
+     * Ein ZIP wird zu seinen Dateien, jede mit eigener Herkunft
+     * (`Herkunft/Name im Archiv`), damit die Merkliste je Beleg traegt.
+     * Was kein Beleg sein kann (Bild, Office-Datei, Archiv im Archiv), wird
+     * an der Quelle vermerkt -- nur mit der Art, nie mit dem Anhangsnamen,
+     * der aus einer fremden Mail stammt -- und das Fundstueck gilt als
+     * geholt, sonst kaeme es jeden Durchgang wieder.
      */
-    await alsBenutzer(quelle.traegerId, async (c) => {
-      const auf = await dokumentAufnehmen(
-        c,
-        ablage,
-        {
-          mandantId: quelle.mandantId,
-          objektId: quelle.objektId,
-          /*
-           * Die Belegart der Quelle -- außer bei einer Mail ohne Anhang.
-           *
-           * Ein Postfach für Rechnungen ist als solches eingerichtet, und
-           * fast alles darin ist eine. Eine Nachricht **ohne** Anhang ist es
-           * per Definition nicht: Da hat jemand geschrieben. Sie als
-           * Rechnung zu führen, hieße einen Beleg zu erwarten, den es nicht
-           * gibt — und die Plausibilitätsprüfung schlüge zu Recht an.
-           */
-          belegart: (stueck.mime === 'message/rfc822'
-            ? 'schriftverkehr'
-            : quelle.belegart) as never,
-          eingangskanal: quelle.art === 'mail' ? 'mail' : 'ftp',
-          dateiname: stueck.dateiname,
-          mime: stueck.mime,
-          inhalt: stueck.inhalt,
-        },
-        quelle.traegerId,
-      )
-      if (quelle.ordnungsgruppeId !== null) {
-        // Mit Herkunft: Am Beleg soll spaeter stehen, dass die Kategorie
-        // nicht abgeleitet, sondern von der Quelle vorgegeben wurde.
-        await c.query(
-          `update dokument
-              set ordnungsgruppe_id = $2, kategorie_quelle = 'eingangsquelle',
-                  kategorie_begruendung = 'Von der Eingangsquelle vorgegeben.'
-            where id = $1`,
-          [auf.dokumentId, quelle.ordnungsgruppeId],
-        )
+    const aufteilung = eingangAufteilen(stueck.dateiname, stueck.inhalt)
+    for (const a of aufteilung.abgewiesen) abweisungen.add(a.slice(a.indexOf(': ') + 2))
+    if (aufteilung.einheiten.length === 0) {
+      await alsBenutzer(quelle.traegerId, (c) => vormerken(c, quelle.quelleId, stueck.herkunft, null))
+      if (umsetzung.erledigen !== undefined) {
+        await umsetzung.erledigen(quelle.einstellungen, stueck).catch(() => undefined)
       }
-      await vormerken(c, quelle.quelleId, stueck.herkunft, auf.dokumentId)
-    })
+      continue
+    }
+    const einzeln =
+      aufteilung.einheiten.length === 1 && aufteilung.einheiten[0].name === stueck.dateiname
+    const einheiten = einzeln
+      ? [{ ...aufteilung.einheiten[0], herkunft: stueck.herkunft }]
+      : aufteilung.einheiten.map((e) => ({ ...e, herkunft: `${stueck.herkunft}/${e.name}` }))
 
-    anzahl += 1
+    for (const einheit of einheiten) {
+      if (!einzeln && (await schonGeholt(quelle.quelleId, einheit.herkunft))) continue
+
+      /*
+       * Aufnehmen und vormerken in **einer** Transaktion.
+       *
+       * Getrennt gaebe es zwei schlechte Ausgaenge: ein Beleg ohne Vormerkung
+       * -- dann kommt er beim naechsten Durchgang noch einmal --, oder eine
+       * Vormerkung ohne Beleg, und dann ist er fuer immer verloren.
+       */
+      await alsBenutzer(quelle.traegerId, async (c) => {
+        const auf = await dokumentAufnehmen(
+          c,
+          ablage,
+          {
+            mandantId: quelle.mandantId,
+            objektId: quelle.objektId,
+            /*
+             * Die Belegart der Quelle -- außer bei einer Mail ohne Anhang.
+             *
+             * Ein Postfach für Rechnungen ist als solches eingerichtet, und
+             * fast alles darin ist eine. Eine Nachricht **ohne** Anhang ist es
+             * per Definition nicht: Da hat jemand geschrieben. Sie als
+             * Rechnung zu führen, hieße einen Beleg zu erwarten, den es nicht
+             * gibt — und die Plausibilitätsprüfung schlüge zu Recht an.
+             */
+            belegart: (einheit.mime === 'message/rfc822'
+              ? 'schriftverkehr'
+              : quelle.belegart) as never,
+            eingangskanal: quelle.art === 'mail' ? 'mail' : 'ftp',
+            dateiname: einheit.name,
+            mime: einheit.mime,
+            inhalt: einheit.inhalt,
+          },
+          quelle.traegerId,
+        )
+        if (quelle.ordnungsgruppeId !== null) {
+          // Mit Herkunft: Am Beleg soll spaeter stehen, dass die Kategorie
+          // nicht abgeleitet, sondern von der Quelle vorgegeben wurde.
+          await c.query(
+            `update dokument
+                set ordnungsgruppe_id = $2, kategorie_quelle = 'eingangsquelle',
+                    kategorie_begruendung = 'Von der Eingangsquelle vorgegeben.'
+              where id = $1`,
+            [auf.dokumentId, quelle.ordnungsgruppeId],
+          )
+        }
+        await vormerken(c, quelle.quelleId, einheit.herkunft, auf.dokumentId)
+      })
+
+      anzahl += 1
+    }
+    // Ein Archiv ist geholt, wenn alle seine Dateien es sind -- die Merkliste
+    // kennt dann auch die Huelle, und der naechste Durchgang laesst sie liegen.
+    if (!einzeln) {
+      await alsBenutzer(quelle.traegerId, (c) => vormerken(c, quelle.quelleId, stueck.herkunft, null))
+    }
 
     /*
      * Aufraeumen erst jetzt.
@@ -215,7 +254,11 @@ async function eineQuelle(
     }
   }
 
-  await vermerken(quelle.quelleId, anzahl, null)
+  await vermerken(
+    quelle.quelleId,
+    anzahl,
+    abweisungen.size === 0 ? null : `Nicht aufgenommen: ${[...abweisungen].join(' / ')}`.slice(0, 500),
+  )
   return anzahl
 }
 
@@ -233,7 +276,7 @@ async function vormerken(
   c: PoolClient,
   quelleId: string,
   herkunft: string,
-  dokumentId: string,
+  dokumentId: string | null,
 ): Promise<void> {
   await c.query('select dms.eingang_vormerken($1, $2, $3)', [quelleId, herkunft, dokumentId])
 }

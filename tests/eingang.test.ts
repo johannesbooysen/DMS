@@ -35,6 +35,7 @@ import {
   type Postfachzugang,
 } from '../src/eingang'
 import { pdfBauen, rechnungsvorlage } from './hilfe/pdf-bauen'
+import { zipBauen } from './hilfe/zip-bauen'
 
 const MANDANT = '10000000-0000-0000-0000-000000000001'
 const ANNA = '20000000-0000-0000-0000-000000000001'
@@ -220,6 +221,43 @@ describe('Überwachter Ordner', () => {
     await ablegen('bild.jpg', Buffer.from([0xff, 0xd8, 0xff]))
     await quelleAnlegen('ordner', { pfad: ordner })
 
+    expect((await eingangAbholen(ablage)).aufgenommen).toBe(0)
+  })
+
+  it('macht aus einem ZIP im Ordner je Datei einen Beleg -- und holt es nicht zweimal', async () => {
+    const zip = zipBauen([
+      { name: '01.pdf', inhalt: rechnung },
+      { name: '02.pdf', inhalt: Buffer.concat([rechnung, Buffer.from('\n% zweite Fassung')]) },
+    ])
+    await ablegen('rechnungen.zip', zip)
+    const quelleId = await quelleAnlegen('ordner', { pfad: ordner })
+
+    expect((await eingangAbholen(ablage)).aufgenommen).toBe(2)
+    const geholt = await direkt<{ herkunft: string; dokument_id: string | null }>(
+      'select herkunft, dokument_id from eingang_geholt order by herkunft',
+    )
+    // Zwei Belege mit eigener Herkunft (Huelle/Name) und die Huelle selbst.
+    expect(geholt.filter((g) => g.dokument_id !== null)).toHaveLength(2)
+    expect(geholt.some((g) => g.herkunft.endsWith('/01.pdf'))).toBe(true)
+
+    await direkt('update eingangsquelle set zuletzt_geprueft = null where id = $1', [quelleId])
+    expect((await eingangAbholen(ablage)).aufgenommen).toBe(0)
+  })
+
+  it('vermerkt an der Quelle, was kein Beleg sein kann -- ohne Dateinamen', async () => {
+    // Eine .pdf, die ein Bild ist: Die Endung laesst sie durch, der Inhalt nicht.
+    await ablegen('foto.pdf', Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]))
+    const quelleId = await quelleAnlegen('ordner', { pfad: ordner })
+
+    expect((await eingangAbholen(ablage)).aufgenommen).toBe(0)
+    const [q] = await direkt<{ letzter_fehler: string | null }>(
+      'select letzter_fehler from eingangsquelle where id = $1',
+      [quelleId],
+    )
+    expect(q.letzter_fehler).toMatch(/Nicht aufgenommen: ist ein Bild/)
+    expect(q.letzter_fehler).not.toContain('foto')
+    // Nicht jeden Durchgang wieder: vorgemerkt ohne Beleg.
+    await direkt('update eingangsquelle set zuletzt_geprueft = null where id = $1', [quelleId])
     expect((await eingangAbholen(ablage)).aufgenommen).toBe(0)
   })
 

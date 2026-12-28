@@ -12,6 +12,7 @@
 
 import { XMLParser } from 'fast-xml-parser'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import { istXmlRechnung } from '../ingest/dateiart'
 import { betragLesen } from './zahlen'
 import type {
   ErkanntesFeld,
@@ -73,12 +74,10 @@ export async function xmlAusPdf(inhalt: Buffer): Promise<string | null> {
   }
 }
 
-/** Reine XRechnung: XML ohne PDF-Huelle. */
-export function istXmlRechnung(inhalt: Buffer): boolean {
-  if (inhalt.subarray(0, 4).toString('latin1') === '%PDF') return false
-  const anfang = inhalt.subarray(0, 2048).toString('utf8')
-  return anfang.includes('CrossIndustryInvoice') || /[:<]Invoice[\s>]/.test(anfang)
-}
+// Die Erkennung der reinen XRechnung liegt bei den uebrigen Dateiarten
+// (src/ingest/dateiart.ts, ohne pdfjs, damit der Posteingang sie laden darf);
+// hier nur weitergereicht, damit bestehende Importe tragen.
+export { istXmlRechnung } from '../ingest/dateiart'
 
 /** Sucht rekursiv den ersten Wert unter einem Pfad von Elementnamen. */
 function wert(baum: unknown, pfad: string[]): string | null {

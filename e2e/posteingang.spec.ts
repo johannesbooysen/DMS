@@ -16,6 +16,7 @@
 
 import { expect, test } from '@playwright/test'
 import { pdfBauen } from '../tests/hilfe/pdf-bauen'
+import { zipBauen } from '../tests/hilfe/zip-bauen'
 import { anmelden, BENUTZER, navigiere } from './anmeldung'
 
 /** Ein Wort, das in keinem Seed-Beleg vorkommt. */
@@ -174,4 +175,36 @@ test('Mehrere Dateien auf einmal werden je ein Beleg', async ({ page }) => {
   // Extraktion heissen alle gleich.
   expect(await page.getByRole('link', { name: /Ohne Bezeichnung/ }).count()).toBeGreaterThanOrEqual(2)
   await expect(page.getByText(/wird aufbereitet|im Workflow/).first()).toBeVisible()
+})
+
+test('ein ZIP wird zu seinen Belegen, ein Bild wird mit Namen abgewiesen', async ({ page }) => {
+  // Anlass: Ein ZIP mit fuenf Rechnungen wurde als **ein** Beleg mit null
+  // Seiten aufgenommen. Jetzt entscheidet der Inhalt, nicht der Dateityp.
+  const pdfs = await Promise.all(
+    ['Dachrinne', 'Fallrohr'].map((wort, i) =>
+      pdfBauen([
+        {
+          zeilen: [
+            'Bedachungen Nord GmbH, Ziegelweg 7, 00000 Musterstadt',
+            `Rechnung RE-2026-079${i} vom 03.09.2026`,
+            `${wort} Objekt 42`,
+          ],
+        },
+      ]),
+    ),
+  )
+  const zip = zipBauen(pdfs.map((inhalt, i) => ({ name: `0${i + 1}_Rechnung.pdf`, inhalt })))
+
+  await anmelden(page, BENUTZER.anna)
+  await navigiere(page, 'Posteingang')
+
+  await page.getByLabel('Dateien').setInputFiles([
+    { name: 'rechnungen.zip', mimeType: 'application/zip', buffer: zip },
+    // Ein JPEG, das sich als PDF ausgibt: Der Browsertyp sagt PDF, die Bytes sagen Bild.
+    { name: 'foto.pdf', mimeType: 'application/pdf', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]) },
+  ])
+  await page.getByRole('button', { name: 'Aufnehmen' }).click()
+
+  await expect(page.getByRole('status')).toHaveText(/2 Belege aufgenommen/)
+  await expect(page.getByRole('alert')).toHaveText(/foto\.pdf: ist ein Bild/)
 })

@@ -91,7 +91,7 @@ export default async function Posteingang({
       )}
 
       <form action={postAufnehmenAktion} className="karte filterzeile" style={{ marginTop: 0 }}>
-        <Ablagezone accept="application/pdf,image/*,message/rfc822" />
+        <Ablagezone accept="application/pdf,.pdf,application/zip,application/x-zip-compressed,.zip,message/rfc822,.eml,application/xml,text/xml,.xml" />
 
         {/*
           Die Ablage: Vorgabe ist "aus der Belegart" -- die Erkennung legt

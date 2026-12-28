@@ -925,6 +925,34 @@ Weg über Betragsgrenzen und Freigabestufen.
 
 ## Posteingang
 
+### Welche Dateien hereinkommen
+
+Der Posteingang nimmt **PDF**, **XML-Rechnungen** (XRechnung ohne
+PDF-Hülle), **E-Mails** als `.eml` — und ein **ZIP-Archiv** mit solchen
+Dateien. Das Archiv wird beim Aufnehmen entpackt, und jede Datei darin geht
+denselben Weg wie ein einzelner Upload: eigener Beleg, eigener Hash, eigene
+Dublettenprüfung. Fünf Rechnungen in einem ZIP sind danach fünf Belege, und
+der Posteingang sagt „5 Belege aufgenommen". Ordner im Archiv, Apple-Beiwerk
+und Punktdateien werden übergangen; ein Archiv im Archiv wird nicht
+entpackt, sondern mit Namen genannt.
+
+**Entschieden wird am Inhalt, nicht am Namen.** Eine Datei, die
+`rechnung.pdf` heißt und ein Bild ist, ist ein Bild. Bilder (JPEG, PNG,
+TIFF), Office-Dateien und alles Unbekannte werden **abgewiesen, mit
+Dateinamen und Grund** — bevor etwas in der Ablage liegt. Ein fotografierter
+Beleg kommt als PDF herein, etwa über die Scan-App des Telefons; eine
+Bildverarbeitung gibt es noch nicht. Was abgewiesen wurde, hält die übrigen
+Dateien nicht auf.
+
+Der Anlass dieser Regel war ein ZIP, das als **ein** Beleg aufgenommen
+wurde: null Seiten, keine Nummer, keine Felder, aber eine offene Aufgabe im
+Postfach. Deshalb gibt es ein zweites Netz im Worker: Kommt über einen
+überwachten Ordner oder ein Postfach doch eine Datei an, die kein PDF, keine
+XML-Rechnung und keine E-Mail ist, bleibt der Beleg in *Aufbereitung* und
+steht im [Fehlerkorb](#fehlerkorb) mit der erkannten Art. Dort wird er
+**verworfen** (Storno) oder die richtige Datei kommt neu herein. Ein Beleg
+ohne Seiten läuft nie still in den Workflow.
+
 ### Eingangsstempel und Paginiernummer
 
 Sobald die Aufbereitung eines Belegs abgeschlossen ist (Seiten gerendert,
@@ -1052,7 +1080,10 @@ Anmeldung.
 ### Überwachter Ordner
 
 Der Weg, über den in der Praxis ein Netzwerkscanner oder ein FTP-Server
-ablegt. Aufgenommen werden PDF, XML und `.eml`; alles andere bleibt liegen.
+ablegt. Aufgenommen werden PDF, XML, `.eml` und ZIP-Archive davon; alles
+andere bleibt liegen. Auch hier entscheidet der Inhalt: Eine `.pdf`, die ein
+Bild ist, wird nicht aufgenommen, und die Quelle zeigt das als letzten Fehler
+(nur die Art, nie der Dateiname). Dasselbe gilt für Anhänge im Postfach.
 
 **Eine Datei, die noch geschrieben wird, wird nicht angefasst.** Ein Scanner
 öffnet sie und füllt sie über Sekunden; wer sofort liest, bekommt ein halbes
@@ -1154,7 +1185,7 @@ deshalb auch dann richtig, wenn an der Warteschlange etwas kaputt ist.
 | Ausgang | Wann | Was passiert |
 |---|---|---|
 | **wiederholen** | Die Ursache war vorübergehend — Platte voll, Dienst weg | Zurück in die Warteschlange |
-| **von Hand** | Die Aufbereitung wird nicht mehr versucht | Der Beleg wird `laufend`, die Felder werden von Hand erfasst |
+| **von Hand** | Die Aufbereitung wird nicht mehr versucht | Der Beleg wird `laufend` und bekommt Eingangsstempel und Paginiernummer, die Felder werden von Hand erfasst |
 | **verwerfen** | Die Datei ist nicht zu gebrauchen | **Storno** mit Begründung — kein Löschen |
 
 „Von Hand" ist keine Notlösung, sondern die Regel des Konzepts: Fällt die

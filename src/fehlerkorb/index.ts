@@ -238,6 +238,11 @@ export async function fehlerManuell(benutzerId: string, fehlerId: string): Promi
         where id = $1 and status = 'in_aufbereitung'`,
       [quelle.dokumentId],
     )
+    // Der Posteingang endet mit Stempel und Nummer -- auch auf diesem Weg.
+    // Eine Aufbereitung, die vor `eingangAbschliessen` gemeldet hat (kein
+    // lesbares PDF), liesse den Beleg sonst ohne Paginiernummer in den
+    // Workflow; die Funktion vergibt nichts zweimal.
+    await c.query('select dms.eingang_abschliessen($1)', [quelle.dokumentId])
     return true
   })
 }

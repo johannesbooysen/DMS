@@ -27,7 +27,15 @@ import {
 } from './quelle'
 
 /** Anhänge, aus denen ein Beleg werden kann. */
-const BELEGTYPEN = new Set(['application/pdf', 'application/xml', 'text/xml'])
+const BELEGTYPEN = new Set([
+  'application/pdf',
+  'application/xml',
+  'text/xml',
+  // Ein Archiv im Anhang wird im Durchgang entpackt; ohne diesen Eintrag
+  // landeten fuenf Rechnungen nur noch in der archivierten .eml.
+  'application/zip',
+  'application/x-zip-compressed',
+])
 
 /**
  * Anhänge, die nie ein Beleg sind — auch wenn sie PDF heißen.
