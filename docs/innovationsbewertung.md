@@ -1,0 +1,66 @@
+# Innovationsbewertung: Das DMS gegen den Markt der Immobilienwirtschaft
+
+Stand: 27. Dezember 2026, Repository `70a2c34`. Grundlage: [Marktabgleich](marktabgleich.md) (26.12.), [Funktionsbeurteilung](funktionsbeurteilung.md), die ADRs 0011 bis 0013 und eine Marktsichtung vom 27.12.2026 (Quellen am Ende; überwiegend Hersteller- und Verbandsmaterial, kein eigener Test der Fremdprodukte). Das Dokument bewertet, es beschließt nichts.
+
+## 1. Was „innovativ" hier heißt
+
+Innovation im Prospekt der Branche heißt 2026 fast überall dasselbe: ein KI-Assistent, der Fragen beantwortet, und Agenten, die Dokumente lesen und Felder füllen. DocuWare hat dafür *Aura*, d.velop *Content Agents* in natürlicher Sprache konfigurierbar, Amagno 8 das Modul *Automate* („Agentic DMS"), Aareon *KIAAN* mit Workflows und Sprachsteuerung, casavi *Assist*, etg24 einen *KI-Posteingang* mit XRechnung. Für ELO liefern Partner einen Rechnungsagenten nach. Hausverwaltungen nennen durchweg „OCR/KI-Rechnungserkennung mit Kontierungsvorschlag" als Stand.
+
+Für eine Verwaltung, die Fremdgeld bewegt und zehn Jahre nachweisen muss, ist das nur die halbe Frage. Die andere lautet: **Kann man dem System nachweisen, was es getan hat, und kann man es ändern, ohne jemanden zu fragen?** An dieser zweiten Frage wird hier gemessen, nicht an der Zahl der KI-Knöpfe.
+
+## 2. Bewertung je Dimension
+
+| Dimension | Markt 2026 | Dieses DMS | Stand |
+|---|---|---|---|
+| **Nachweisbarkeit** (GoBD, Prüfungsfall) | Revisionssichere Archive sind Standard, meist als Zusage des Herstellers. Verfahrensdokumentation als Vorlage zum Ausfüllen. | Hash-Kette über Entscheidungen, Object Lock auf die **Fassung** (gemessen, nicht angenommen), erzeugte Verfahrensdokumentation mit Freigabe-Hash, Testnamen als Zusicherung, Sicherungs**probe**, die sich selbst vermerkt. Hash festgenagelt an Zeitzone und Datumsformat. | **vorn** — kein gesichteter Anbieter leitet den Nachweis aus dem laufenden System ab |
+| **Rechte als Grenze** | Rollen und Rechte in der Anwendung; „wer darf stempeln" meist ein Häkchen am Workflow. | 208 Zeilenrechte-Policies als Sicherheitsgrenze, Stempelrechte geschichtet (Rolle, Gruppe, Objektzuständige, Spezialgebiet × Ablage, Belegart, Ordnungsgruppe, Objekt) mit Trigger als Grenze, Rechte additiv, Notfallzugriff befristet und sichtbar statt Generalschlüssel. | **vorn** |
+| **Konfiguration statt Code** | Workflow-Designer sind Standard (DocuWare, d.velop, ELO); in Hausverwaltungen feste Abläufe. | Blockbaum mit Bedingungen, Simulation, Baumansicht mit Probeobjekt und Probebetrag, Ablauf je Ablage und Belegart, Stufenfolgen und Verteilregeln als Stammdaten. | **gleichauf**, bei der Simulation vorn |
+| **Immobilienfachlichkeit** | Generische DMS: keine. Hausverwaltungen: Objekt, Einheit, Buchhaltung, aber DMS als Ablagefach. | Objekt, Einheit, Mietzeit, Umlagefähigkeit, § 35a, Rücklage, Dauerverträge mit Toleranz, Bauteil mit Gewährleistung, Dauerakte mit Frist ab Gültigkeitsende, Mietersicht **gerechnet** statt freigegeben, Objektakte für den Verwalterwechsel. | **vorn** als DMS, aber ohne Beschluss, Budget, Beiratsvorgang |
+| **KI-Einsatz** | Assistenten in natürlicher Sprache, Agenten für Trennung, Klassifikation, Extraktion, Vorkontierung; Verarbeitung „in der EU". | Regeln schlagen Modell (deterministisch vor geraten), Vertrauen je Feld mit Herkunft, lokales Modell möglich, Modell legt nie Stammdaten an, Lernen aus manueller Zuordnung strikt je Mandant. **Kein** Assistent, keine Fragen in natürlicher Sprache, keine Agenten. | **anders**: konservativer, erklärbarer — im Prospekt zurück |
+| **Kommunikation nach außen** | Portale mit Beiratsprüfung, Abstimmung, Schadensmeldung (casavi, etg24, ecowo). | Externe Einsicht mit Token, Wasserzeichen, eingebrannter Schwärzung; **kein** Vermerk, kein Prüfprotokoll. | **zurück** |
+| **E-Rechnung** | ZUGFeRD und XRechnung ein und aus; KI-Posteingang nimmt XML. | ZUGFeRD eingehend mit Vertrauen 1,0. Kein reines XML, keine ausgehende XRechnung. | **zurück** (Pflicht ausgehend ab 2027/2028) |
+| **Anbindung** | Hausverwaltungen: alles in einem. DMS: ERP-Konnektoren. | Eigenständig, Wirt als Datenquelle über Adapter mit Formprüfung, Spiegel idempotent und löscht nie, Anmeldung über das Token des Wirts, eigene Sitzung. | **vorn** in der Bauart, Remas/RealesOS noch nicht im Betrieb |
+| **Bedienung** | Mobile Apps, Office- und Outlook-Plugins, Chat-Suche. | Serverseitig, barrierefrei gemessen (WCAG AA hell und dunkel), Tastaturwege, Stempel platzieren, Arbeitsplatz-Layout. Keine App, kein Office-Plugin. | **zurück** bei Reichweite, vorn bei Zugänglichkeit |
+| **Betrieb** | Cloud als Vorgabe, On-Premise als Aufpreis. | Eigenes Image, Postgres, S3 mit Object Lock, Inbetriebnahme **misst** statt abzuhaken, Lebenszeichen je Dienst. | **gleichauf**, bei der Inbetriebnahmeprüfung vorn |
+
+**Kurzfassung:** Das DMS ist dort innovativ, wo es um Nachweis, Grenze und Fachlichkeit geht — den Dingen, die im Prüfungsfall und beim Verwalterwechsel zählen und die kein gesichteter Anbieter aus dem laufenden System ableitet. Es ist konventionell bis zurückhaltend dort, wo der Markt 2026 wirbt: Assistenten, Agenten, Portale, Apps. Das ist zum Teil Entscheidung (Regeln vor Modell, kein Modul im Wirt), zum Teil Lücke (Beirat, E-Rechnung, Beschluss).
+
+## 3. Was keiner der Gesichteten hat
+
+1. **Der Nachweis entsteht aus dem System.** Verfahrensdokumentation, Verzeichnis der Verarbeitungstätigkeiten und Stand werden erzeugt; die Testnamen sind die Zusicherungen; die Sicherungsprobe stellt in einer Wegwerfdatenbank wieder her und prüft Kette, Policies und Dateien gegen Hashes. Im Markt ist die Verfahrensdokumentation ein Word-Dokument, das nach einem Monat eine Erzählung ist.
+2. **Die Datenbank ist die Grenze, nicht die Oberfläche.** Wer stempeln darf, prüft ein Trigger; wer einen Beleg sieht, eine Policy; ob eine Freigabe noch gilt, ein Hash am Ereignis. Ein Reviewer fand am 27.12. drei Umgehungen — und sie wurden geschlossen, weil es eine Grenze gab, an der sie auffallen konnten.
+3. **Deterministisch vor geraten.** IBAN mit Prüfziffer, Rechnungsnummer, Daten und Beträge liest eine Regel in Millisekunden; das Modell füllt den Rest und bekommt nie Vertrauen 1. Ein Modell legt keine Stammdaten an, ein unbekannter Rechnungssteller wird vorgeschlagen. Der Markt verkauft das Gegenteil als Fortschritt.
+4. **Die Mietersicht wird gerechnet**, aus umlagefähiger Kontierungszeile und Mietzeit — keine manuelle Freigabe, die den Mieterwechsel übersieht.
+5. **Der Stempel wird platziert, bevor er gilt**, und eine Rückgabe geht an die vorige menschliche Stufe, ohne Zielfeld am Stempel — der Amagno-Fehler, der den Anlass gab, ist strukturell beseitigt.
+
+## 4. Verbesserungsvorschläge, nach Innovationsertrag geordnet
+
+Was den Vorsprung ausbaut, steht vor dem, was den Rückstand aufholt. Vorschläge aus dem Marktabgleich sind mit ihrer Nummer dort genannt.
+
+1. **Prüfassistent statt Chat-Agent.** Der Markt baut Assistenten, die Fragen beantworten. Dieses DMS hat, was die anderen nicht haben: Befunde mit Herkunft, Kette, Zuständigkeit. Der nächste Schritt ist nicht ein Chat, sondern ein **erklärbarer Befund**: „Warum rot?" mit Satz, Quelle und Regel; „Warum liegt das bei mir?" aus Verteilung und Stempelrechten; „Was fehlt bis zur Zahlung?" aus `zahlung_moeglich`. Dazu Fragen in natürlicher Sprache **über die eigene Belegmenge unter der RLS**, lokales Modell, ohne Autonomie: Das Modell formuliert, die Datenbank antwortet. Das ist die KI-Linie, die zur Bauart passt, und sie wäre im Markt einzigartig, weil sie prüfbar bleibt.
+2. **Beiratsprüfung als Vorgang** (Marktabgleich 4): Vermerk je Beleg, Beanstandung mit Antwort des Verwalters, Prüfprotokoll als Ausgang und als Dauerakte. Die Einsicht hat Token, Umfang je Wirtschaftsjahr und Schwärzung schon; es fehlt der Rückkanal. Der Markt hat Onlinebelegprüfung als Standard; mit Kette und Protokoll wäre sie hier beweisfest statt nur bequem.
+3. **Beschluss und Wirtschaftsplan als Prüfgrundlage** (Marktabgleich 2 und 3): Beschluss und Planposition als Stammdaten aus dem Wirt gespiegelt, Befund „Rechnung ohne Beschluss" und „Planposition überzogen" neben IBAN und Dublette. Das ist die fachliche Prüfung, die eine KI nicht erraten kann und die kein generisches DMS hat.
+4. **Prüfpaket für den Prüfungsfall.** Ein Export je Mandant und Zeitraum: Belege mit Archivhash, Kette, Freigaben mit Grundlage (Recht oder Rückfall), Verfahrensdokumentation der jeweiligen Fassung, Sicherungsproben — als Datenträgerüberlassung nach GoBD (Z3). Alles liegt vor; es fehlt der eine Befehl. Kein gesichteter Anbieter bietet das als Ganzes.
+5. **E-Rechnung vollständig** (Marktabgleich 7 und 8): reines XML eingehend, XRechnung ausgehend für die Verwaltervergütung, Validierung gegen die KoSIT-Regeln, Aufbewahrung des strukturierten Originals. Pflicht ab 2027 für größere, ab 2028 für alle Aussteller; wer hier fehlt, fällt im Prospekt und bald im Betrieb zurück.
+6. **Aktionen am Stempel** (Plan B, ADR 0014): E-Mail mit Weißliste, Kenntnisaufgabe im Postfach, später der Task im Wirt (ADR 0015). Das macht den Workflow zum Ereignissystem des Hauses, mit denselben Grenzen wie heute.
+7. **Fristen und Verkehrssicherung** (Marktabgleich 5 und 6): Kalender über Bauteil, Vertrag und Dauerakte; Vertragslaufzeit, Kündigungsfrist, Preisklausel. Das ist das, was Hausverwaltungen im Alltag Geld kostet und was mit der Dauerakte seit ADR 0011 einen Anker hat.
+8. **Objektsicht** (Marktabgleich 10): eine Seite je Objekt mit Akten, Fristen, Vorgängen und letzten Belegen — die Sicht, aus der der Verwalter arbeitet, heute nur über die Belegsuche erreichbar.
+9. **Lernen sichtbar machen.** Der Lernspeicher arbeitet, aber niemand sieht ihn: je Objekt und Kreditor „gelernt am … aus Beleg …", mit der Möglichkeit, ein Merkmal zu löschen. Erklärbares Lernen ist die seltene Form.
+10. **Reichweite:** responsive Freigabe fürs Tablet (das Layout ist serverseitig und dafür geeignet), Mail-Weiterleitung als Eingang ist da, ein Outlook-Add-in wäre der nächste Schritt. Kein eigener Innovationsertrag, aber die Hürde, an der Nutzer heute messen.
+
+**Bewusst nicht vorgeschlagen:** autonome Agenten, die Belege ohne Stempel freigeben; ein Modell, das Stammdaten anlegt; Buchhaltung, Abrechnung, Bankabgleich, Portal — das sind Aufgaben des Wirts (ADR 0012).
+
+## 5. Empfehlung
+
+Den Vorsprung sichtbar machen, bevor man den Rückstand aufholt: Vorschlag 1 (erklärbarer Befund) und 4 (Prüfpaket) kosten wenig, weil alles dafür vorliegt, und sie sind das, womit sich dieses DMS von jedem Prospekt-Assistenten unterscheidet. Danach Beirat (2) und Beschluss/Plan (3), weil sie die fachliche Tiefe in die WEG tragen, wo der Markt am meisten verspricht und am wenigsten nachweist. E-Rechnung (5) hat einen Termin und gehört vor 2027 fertig.
+
+## Quellen der Marktsichtung (27.12.2026)
+
+- DocuWare Aura und IDP: [borncity](https://borncity.com/news/docuware-plattform-ki-assistent-aura-und-ocr-in-20-sprachen-starten/), [heise](https://www.heise.de/solutions/docuware2/neuer-client-neue-ki-docuware-zeigt-wohin-die-reise-geht/), [Computerwoche](https://www.computerwoche.de/article/4259056/dokumentenmanagement-mit-ki-neu-gedacht.html)
+- d.velop Content Agents: [d.velop](https://www.d-velop.com/artificial-intelligence/agents), [d.velop invoices](https://whitepaper.d-velop.de/e-rechnungspflicht/funktionsbersicht-digitale-rechnungsverarbeitung), [skill-sprinters Vergleich](https://skill-sprinters.de/blog/tools/ki-dokumentenmanagement-dms-vergleich/)
+- ELO über Partner: [Sievers Group, Agent for ELO](https://www.sievers-group.com/wp-content/uploads/2026/07/202606_factsheet-agent-for-elo.pdf)
+- Amagno 8 / Automate: [openPR](https://www.openpr.de/news/1306253/Amagno-8-bringt-mit-Automate-Agentic-DMS-in-deutsche-Bueros.html), [idp-software](https://idp-software.com/vendors/amagno/)
+- Aareon KIAAN, easimo, NEXT 2026: [konii](https://www.konii.de/news/aareon-next-2026-ki-wird-zum-digitalen-teamplayer-in-der-immobilienverwaltung/), [VDIV Marktübersicht](https://vdiv.de/publikationen/magazine/detail/mehr-moeglichkeiten-mit-system), [Aareon Rechnungsportal](https://www.aareon.de/hubfs/Aareon%20-%20Documentencenter/aareon-rechnungsportal/Leistungsbeschreibung%20Aareon%20Rechnungsportal_gesamt_202604.pdf)
+- Hausverwaltungs-KI 2026: [hackceleration](https://hackceleration.com/de/labs/trends/ki-hausverwaltung), [VDIV KI beim Rechnungseingang](https://vdiv.de/publikationen/magazine/detail/ki-unterstuetzung-beim-rechnungseingang), [Haufe](https://www.haufe.de/immobilien/wirtschaft-politik/digital-guide-real-estate-ki-in-der-immobilienwirtschaft_84342_654494.html)
+- Beiratsprüfung, etg24: [softguide etg24](https://www.softguide.de/programm/etg24), [VDIV Belegprüfung](https://vdiv.de/publikationen/magazine/detail/das-ende-der-analogen-belegpruefung), [Haufe Belegprüfung](https://www.haufe.de/id/beitrag/belegpruefung-durch-beirat-HI14375117.html)
+- E-Rechnung, GoBD: [konii E-Rechnungspflicht](https://www.konii.de/blogs/beitraege/e-rechnungspflicht-in-der-verwaltung/), [Bitkom Digital Office Index 2026](https://www.bitkom.org/sites/main/files/2026-12/bitkom-studienbericht-digital-office-index-2026.pdf)
